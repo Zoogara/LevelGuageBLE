@@ -77,9 +77,23 @@ class Settings(context: Context) {
         _damping.value = v
     }
 
-    private companion object {
-        const val KEY_DAMPING = "damping"
-        const val KEY_FLIP_ROLL = "flipRoll"
-        const val KEY_FLIP_PITCH = "flipPitch"
+    /** How much the gauge pictures exaggerate the real angle (1 = true scale). */
+    private val _tilt = MutableStateFlow(prefs.getFloat(KEY_TILT, DEFAULT_TILT).coerceIn(MIN_TILT, MAX_TILT))
+    val tilt: StateFlow<Float> = _tilt.asStateFlow()
+
+    fun setTilt(v: Float) {
+        val c = v.coerceIn(MIN_TILT, MAX_TILT)
+        prefs.edit().putFloat(KEY_TILT, c).apply()
+        _tilt.value = c
+    }
+
+    companion object {
+        const val DEFAULT_TILT = 1.5f
+        const val MIN_TILT = 1f
+        const val MAX_TILT = 5f
+        private const val KEY_TILT = "tilt"
+        private const val KEY_DAMPING = "damping"
+        private const val KEY_FLIP_ROLL = "flipRoll"
+        private const val KEY_FLIP_PITCH = "flipPitch"
     }
 }

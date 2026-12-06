@@ -52,4 +52,11 @@ class LogicTest {
         assertEquals("0.0°", formatAngle(-0.04))
         assertEquals("-1.2°", formatAngle(-1.23))
     }
+
+    @Test fun tiltIsScaledAndCapped() {
+        assertEquals(1.5f, tiltDegrees(1.0, 1.5f), 0.001f)
+        assertEquals(-3.0f, tiltDegrees(-2.0, 1.5f), 0.001f)
+        assertEquals(20f, tiltDegrees(30.0, 4f), 0.001f)
+        assertEquals(-20f, tiltDegrees(-30.0, 4f), 0.001f)
+    }
 }

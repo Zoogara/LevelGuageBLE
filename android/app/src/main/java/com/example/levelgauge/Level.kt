@@ -42,3 +42,7 @@ fun formatAngle(deg: Double): String {
     val r = (deg * 10).roundToInt() / 10.0
     return "%.1f°".format(if (r == 0.0) 0.0 else r)
 }
+
+/** Picture rotation for an angle: exaggerated by [factor] so small angles are visible, capped at 20 degrees. */
+fun tiltDegrees(angleDeg: Double, factor: Float): Float =
+    (angleDeg * factor).coerceIn(-20.0, 20.0).toFloat()

@@ -30,6 +30,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,8 +69,10 @@ import com.example.levelgauge.levelStatus
 import com.example.levelgauge.linkText
 import com.example.levelgauge.pitchAdvice
 import com.example.levelgauge.rollAdvice
+import com.example.levelgauge.tiltDegrees
 import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private val Green = Color(0xFF2E7D32)
 private val Amber = Color(0xFFF9A825)
@@ -157,6 +160,7 @@ fun GaugeScreen(gauge: StateFlow<GaugeState>, settings: Settings) {
     val state by gauge.collectAsStateWithLifecycle()
     val flipRoll by settings.flipRoll.collectAsStateWithLifecycle()
     val flipPitch by settings.flipPitch.collectAsStateWithLifecycle()
+    val tilt by settings.tilt.collectAsStateWithLifecycle()
     val cfg = state.config
     val angles = state.angles
 
@@ -184,14 +188,14 @@ fun GaugeScreen(gauge: StateFlow<GaugeState>, settings: Settings) {
                         rollAdvice(angles.rollDeg, cfg.wheelbaseCm, flipRoll),
                         levelStatus(roll, cfg.rollZoneCdeg / 100.0), rollMod, landscape,
                         // Rear view. Positive roll = "raise left" = left side low = anticlockwise.
-                        R.drawable.van_back, -tiltDegrees(roll),
+                        R.drawable.van_back, -tiltDegrees(roll, tilt),
                     )
                     GaugeCard(
                         "Pitch (nose / tail)", formatAngle(pitch),
                         pitchAdvice(angles.pitchDeg, cfg.drawbarCm, flipPitch),
                         levelStatus(pitch, cfg.pitchZoneCdeg / 100.0), pitchMod, landscape,
                         // Side view, hitch on the left. Positive pitch = nose high = clockwise.
-                        R.drawable.van_side, tiltDegrees(pitch),
+                        R.drawable.van_side, tiltDegrees(pitch, tilt),
                     )
                 }
                 if (landscape) {
@@ -206,9 +210,6 @@ fun GaugeScreen(gauge: StateFlow<GaugeState>, settings: Settings) {
         }
     }
 }
-
-/** Real angles are small, so the picture exaggerates them a little (x1.5, capped) to be visible at a glance. */
-private fun tiltDegrees(angleDeg: Double): Float = (angleDeg * 1.5).coerceIn(-20.0, 20.0).toFloat()
 
 @Composable
 private fun GaugeCard(
@@ -240,6 +241,7 @@ fun SetupScreen(client: GaugeClient, settings: Settings) {
     val flipRoll by settings.flipRoll.collectAsStateWithLifecycle()
     val flipPitch by settings.flipPitch.collectAsStateWithLifecycle()
     val damping by settings.damping.collectAsStateWithLifecycle()
+    val tilt by settings.tilt.collectAsStateWithLifecycle()
     val cfg = state.config
     var confirmZero by remember { mutableStateOf(false) }
 
@@ -258,6 +260,14 @@ fun SetupScreen(client: GaugeClient, settings: Settings) {
                 FilterChip(selected = damping == d, onClick = { settings.setDamping(d) }, label = { Text(d.label) })
             }
         }
+
+        Text("Picture tilt: ${String.format(Locale.US, "%.1f", tilt)}x the real angle")
+        Slider(
+            value = tilt,
+            onValueChange = { settings.setTilt((it * 2).roundToInt() / 2f) },
+            valueRange = Settings.MIN_TILT..Settings.MAX_TILT,
+            steps = 7,
+        )
 
         Text("Calibration (stored on the device)", style = MaterialTheme.typography.titleMedium)
         if (cfg == null) {

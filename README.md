@@ -78,7 +78,7 @@ was erased or the passkey changed). Open the phone's Bluetooth settings, forget 
 Each additional phone pairs the same way with the same passkey.
 
 **Gauge tab:** roll and pitch cards, green inside your level zone, amber within 3x the zone, red beyond. Each card
-shows the angle and how much to raise a side or the jockey wheel. Each card has a caravan picture (rear view for roll, side view for pitch) that tilts with the live angle, exaggerated 1.5 times so it is visible. Side by side in landscape. The advice is shown
+shows the angle and how much to raise a side or the jockey wheel. Each card has a caravan picture (rear view for roll, side view for pitch) that tilts with the live angle, exaggerated so it is visible (1.5 times by default, set in Setup). Side by side in landscape. The advice is shown
 even when green, so you can see the remaining difference.
 
 **Setup tab:**
@@ -86,6 +86,7 @@ even when green, so you can see the remaining difference.
   after mounting it.
 - *Damping* (Off / Low / Medium / High): smooths the readings and ignores jitter smaller than a small threshold
   so the numbers do not flicker. A change of more than 3 degrees always shows straight away.
+- *Picture tilt*: how much the gauge pictures exaggerate the real angle, 1x (true scale) to 5x in half steps. Default 1.5x. The numbers and advice are always the real values.
 - *Calibration*: level zones, wheelbase / track width and drawbar length, saved to the device.
 - *Zero angles now*: makes the current attitude read 0. Do this with the unit mounted on a known level surface.
 
