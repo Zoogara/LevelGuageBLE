@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -94,11 +95,34 @@ fun LevelGaugeApp(client: GaugeClient, gauge: StateFlow<GaugeState>, settings: S
             if (!permsOk) launcher.launch(GaugeClient.requiredPermissions().toTypedArray())
         }
 
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        val landscape = maxWidth > maxHeight
         Scaffold(
             bottomBar = {
-                NavigationBar {
-                    NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = {}, label = { Text("Gauge") })
-                    NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = {}, label = { Text("Setup") })
+                if (landscape) {
+                    // Slim tab strip: the gauge needs the height in landscape.
+                    Row(
+                        Modifier.fillMaxWidth().height(32.dp).background(MaterialTheme.colorScheme.surfaceContainer),
+                    ) {
+                        listOf("Gauge", "Setup").forEachIndexed { i, label ->
+                            Box(
+                                Modifier.weight(1f).fillMaxHeight().clickable { tab = i },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    label, fontSize = 14.sp,
+                                    fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (tab == i) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    NavigationBar {
+                        NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = {}, label = { Text("Gauge") })
+                        NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = {}, label = { Text("Setup") })
+                    }
                 }
             },
         ) { padding ->
@@ -111,6 +135,7 @@ fun LevelGaugeApp(client: GaugeClient, gauge: StateFlow<GaugeState>, settings: S
                     SetupScreen(client, settings)
                 }
             }
+        }
         }
     }
 }
@@ -138,8 +163,14 @@ fun GaugeScreen(gauge: StateFlow<GaugeState>, settings: Settings) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Wider than tall (landscape): cards side by side. Otherwise stacked.
         val landscape = maxWidth > maxHeight
-        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(linkText(state.link, state.message), style = MaterialTheme.typography.labelLarge)
+        Column(
+            Modifier.fillMaxSize().padding(if (landscape) 8.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (landscape) 4.dp else 12.dp),
+        ) {
+            Text(
+                linkText(state.link, state.message),
+                style = if (landscape) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
+            )
             if (angles == null || cfg == null) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("Waiting for data…", style = MaterialTheme.typography.titleMedium)
@@ -151,14 +182,14 @@ fun GaugeScreen(gauge: StateFlow<GaugeState>, settings: Settings) {
                     GaugeCard(
                         "Roll (left / right)", formatAngle(roll),
                         rollAdvice(angles.rollDeg, cfg.wheelbaseCm, flipRoll),
-                        levelStatus(roll, cfg.rollZoneCdeg / 100.0), rollMod,
+                        levelStatus(roll, cfg.rollZoneCdeg / 100.0), rollMod, landscape,
                         // Rear view. Positive roll = "raise left" = left side low = anticlockwise.
                         R.drawable.van_back, -tiltDegrees(roll),
                     )
                     GaugeCard(
                         "Pitch (nose / tail)", formatAngle(pitch),
                         pitchAdvice(angles.pitchDeg, cfg.drawbarCm, flipPitch),
-                        levelStatus(pitch, cfg.pitchZoneCdeg / 100.0), pitchMod,
+                        levelStatus(pitch, cfg.pitchZoneCdeg / 100.0), pitchMod, landscape,
                         // Side view, hitch on the left. Positive pitch = nose high = clockwise.
                         R.drawable.van_side, tiltDegrees(pitch),
                     )
@@ -181,26 +212,25 @@ private fun tiltDegrees(angleDeg: Double): Float = (angleDeg * 4).coerceIn(-20.0
 
 @Composable
 private fun GaugeCard(
-    title: String, angle: String, advice: String, status: LevelStatus, modifier: Modifier,
+    title: String, angle: String, advice: String, status: LevelStatus, modifier: Modifier, compact: Boolean,
     image: Int, tilt: Float,
 ) {
     // Dark text on amber, white on green and red, for contrast.
     val fg = if (status == LevelStatus.CLOSE) Color.Black else Color.White
     Column(
-        modifier.fillMaxWidth().background(statusColor(status), RoundedCornerShape(16.dp)).padding(16.dp),
+        modifier.fillMaxWidth().background(statusColor(status), RoundedCornerShape(16.dp)).padding(if (compact) 6.dp else 16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(title, color = fg, fontSize = 18.sp)
+        Text(title, color = fg, fontSize = if (compact) 14.sp else 18.sp)
         // The picture takes all the space the text leaves.
         Image(
             painterResource(image), contentDescription = null,
             colorFilter = ColorFilter.tint(fg),
             modifier = Modifier.weight(1f).fillMaxWidth().rotate(tilt),
         )
-        Spacer(Modifier.height(8.dp))
-        Text(angle, color = fg, fontSize = 40.sp, fontWeight = FontWeight.Bold)
-        Text(advice, color = fg, fontSize = 26.sp, textAlign = TextAlign.Center)
+        Text(angle, color = fg, fontSize = if (compact) 30.sp else 40.sp, fontWeight = FontWeight.Bold)
+        Text(advice, color = fg, fontSize = if (compact) 18.sp else 26.sp, textAlign = TextAlign.Center)
     }
 }
 
