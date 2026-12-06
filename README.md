@@ -56,6 +56,8 @@ Calibration (level zones, wheelbase, drawbar) and the zero offsets are stored on
 same values.
 
 ## Android app
+**Prebuilt APK.** [`releases/`](releases) holds a zipped debug build (the file name ends with the commit it was built from). Unzip it, copy the `.apk` to the phone and open it, allowing installs from that source. It is debug-signed with the author's debug key, so a build made on another machine cannot install over it without uninstalling first. Not for Google Play.
+
 Needs Android Studio (or a JDK 17+ and the Android SDK, platform 37). Package: `com.example.levelgauge`.
 
 ```
