@@ -73,7 +73,6 @@ import java.util.Locale
 private val Green = Color(0xFF2E7D32)
 private val Amber = Color(0xFFF9A825)
 private val Red = Color(0xFFC62828)
-private val Ground = Color(0xFF8B5A2B)
 
 private fun statusColor(s: LevelStatus) = when (s) {
     LevelStatus.LEVEL -> Green
@@ -193,13 +192,12 @@ private fun GaugeCard(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(title, color = fg, fontSize = 18.sp)
-        // The picture takes all the space the text leaves. The ground stays level while the van tilts.
+        // The picture takes all the space the text leaves.
         Image(
             painterResource(image), contentDescription = null,
             colorFilter = ColorFilter.tint(fg),
             modifier = Modifier.weight(1f).fillMaxWidth().rotate(tilt),
         )
-        Box(Modifier.fillMaxWidth().height(14.dp).background(Ground, RoundedCornerShape(7.dp)))
         Spacer(Modifier.height(8.dp))
         Text(angle, color = fg, fontSize = 40.sp, fontWeight = FontWeight.Bold)
         Text(advice, color = fg, fontSize = 26.sp, textAlign = TextAlign.Center)
