@@ -1,0 +1,20 @@
+package com.example.levelgauge
+
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import com.example.levelgauge.ui.LevelGaugeApp
+
+class MainActivity : ComponentActivity() {
+    private val app get() = application as GaugeApp
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // A level gauge is looked at while you move ramps: don't let the screen sleep.
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        setContent { LevelGaugeApp(app.client, app.gauge.state, app.settings) }
+        // The Bluetooth connection is started and stopped by GaugeApp (process lifecycle),
+        // not here, so it survives rotation.
+    }
+}
