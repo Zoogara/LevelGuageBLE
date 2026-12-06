@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,6 +63,7 @@ fun BubbleLevel(
     val readout: @Composable (Modifier) -> Unit = { m ->
         Column(m, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Reading("Roll (left / right)", rollAngle, rollAdvice, rollStatus, landscape)
+            Spacer(Modifier.height(if (landscape) 6.dp else 12.dp))
             Reading("Pitch (nose / tail)", pitchAngle, pitchAdvice, pitchStatus, landscape)
         }
     }
