@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.levelgauge.Damping
 import com.example.levelgauge.GaugeApp
+import com.example.levelgauge.GaugeStyle
 import com.example.levelgauge.LevelStatus
 import com.example.levelgauge.R
 import com.example.levelgauge.Settings
@@ -78,7 +79,7 @@ private val Green = Color(0xFF2E7D32)
 private val Amber = Color(0xFFF9A825)
 private val Red = Color(0xFFC62828)
 
-private fun statusColor(s: LevelStatus) = when (s) {
+internal fun statusColor(s: LevelStatus) = when (s) {
     LevelStatus.LEVEL -> Green
     LevelStatus.CLOSE -> Amber
     LevelStatus.OFF -> Red
@@ -161,6 +162,7 @@ fun GaugeScreen(gauge: StateFlow<GaugeState>, settings: Settings) {
     val flipRoll by settings.flipRoll.collectAsStateWithLifecycle()
     val flipPitch by settings.flipPitch.collectAsStateWithLifecycle()
     val tilt by settings.tilt.collectAsStateWithLifecycle()
+    val style by settings.style.collectAsStateWithLifecycle()
     val cfg = state.config
     val angles = state.angles
 
@@ -182,29 +184,40 @@ fun GaugeScreen(gauge: StateFlow<GaugeState>, settings: Settings) {
             } else {
                 val roll = if (flipRoll) -angles.rollDeg else angles.rollDeg
                 val pitch = if (flipPitch) -angles.pitchDeg else angles.pitchDeg
-                val cards: @Composable (Modifier, Modifier) -> Unit = { rollMod, pitchMod ->
-                    GaugeCard(
-                        "Roll (left / right)", formatAngle(roll),
+                if (style == GaugeStyle.BUBBLE) {
+                    BubbleLevel(
+                        roll, pitch,
+                        levelStatus(roll, cfg.rollZoneCdeg / 100.0), levelStatus(pitch, cfg.pitchZoneCdeg / 100.0),
+                        formatAngle(roll), formatAngle(pitch),
                         rollAdvice(angles.rollDeg, cfg.wheelbaseCm, flipRoll),
-                        levelStatus(roll, cfg.rollZoneCdeg / 100.0), rollMod, landscape,
-                        // Rear view. Positive roll = "raise left" = left side low = anticlockwise.
-                        R.drawable.van_back, -tiltDegrees(roll, tilt),
-                    )
-                    GaugeCard(
-                        "Pitch (nose / tail)", formatAngle(pitch),
                         pitchAdvice(angles.pitchDeg, cfg.drawbarCm, flipPitch),
-                        levelStatus(pitch, cfg.pitchZoneCdeg / 100.0), pitchMod, landscape,
-                        // Side view, hitch on the left. Positive pitch = nose high = clockwise.
-                        R.drawable.van_side, tiltDegrees(pitch, tilt),
+                        landscape, Modifier.weight(1f).fillMaxWidth(),
                     )
-                }
-                if (landscape) {
-                    Row(
-                        Modifier.weight(1f).fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) { cards(Modifier.weight(1f).fillMaxHeight(), Modifier.weight(1f).fillMaxHeight()) }
                 } else {
-                    cards(Modifier.weight(1f), Modifier.weight(1f))
+                    val cards: @Composable (Modifier, Modifier) -> Unit = { rollMod, pitchMod ->
+                        GaugeCard(
+                            "Roll (left / right)", formatAngle(roll),
+                            rollAdvice(angles.rollDeg, cfg.wheelbaseCm, flipRoll),
+                            levelStatus(roll, cfg.rollZoneCdeg / 100.0), rollMod, landscape,
+                            // Rear view. Positive roll = "raise left" = left side low = anticlockwise.
+                            R.drawable.van_back, -tiltDegrees(roll, tilt),
+                        )
+                        GaugeCard(
+                            "Pitch (nose / tail)", formatAngle(pitch),
+                            pitchAdvice(angles.pitchDeg, cfg.drawbarCm, flipPitch),
+                            levelStatus(pitch, cfg.pitchZoneCdeg / 100.0), pitchMod, landscape,
+                            // Side view, hitch on the left. Positive pitch = nose high = clockwise.
+                            R.drawable.van_side, tiltDegrees(pitch, tilt),
+                        )
+                    }
+                    if (landscape) {
+                        Row(
+                            Modifier.weight(1f).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) { cards(Modifier.weight(1f).fillMaxHeight(), Modifier.weight(1f).fillMaxHeight()) }
+                    } else {
+                        cards(Modifier.weight(1f), Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -242,6 +255,7 @@ fun SetupScreen(client: GaugeClient, settings: Settings) {
     val flipPitch by settings.flipPitch.collectAsStateWithLifecycle()
     val damping by settings.damping.collectAsStateWithLifecycle()
     val tilt by settings.tilt.collectAsStateWithLifecycle()
+    val style by settings.style.collectAsStateWithLifecycle()
     val cfg = state.config
     var confirmZero by remember { mutableStateOf(false) }
 
@@ -261,6 +275,12 @@ fun SetupScreen(client: GaugeClient, settings: Settings) {
             }
         }
 
+        Text("Gauge style (this phone, not Android Auto)")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GaugeStyle.entries.forEach { g ->
+                FilterChip(selected = style == g, onClick = { settings.setStyle(g) }, label = { Text(g.label) })
+            }
+        }
         Text("Picture tilt: ${String.format(Locale.US, "%.1f", tilt)}x the real angle")
         Slider(
             value = tilt,

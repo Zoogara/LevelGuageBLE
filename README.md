@@ -86,6 +86,7 @@ even when green, so you can see the remaining difference.
   after mounting it.
 - *Damping* (Off / Low / Medium / High): smooths the readings and ignores jitter smaller than a small threshold
   so the numbers do not flicker. A change of more than 3 degrees always shows straight away.
+- *Gauge style* (this phone only, Android Auto is unchanged): *Cards* (the default) or *Bubble level*, which draws a spirit level: a round bullseye vial for roll and pitch together, a vertical tube for pitch (nose up the screen) and a horizontal tube for roll. The bubble floats to the high side, as on a real level, and is coloured green, amber or red like the cards. Each vial runs to 5 degrees at its edge. The numbers and advice are shown underneath.
 - *Picture tilt*: how much the gauge pictures exaggerate the real angle, 1x (true scale) to 5x in half steps. Default 1.5x. The numbers and advice are always the real values.
 - *Calibration*: level zones, wheelbase / track width and drawbar length, saved to the device.
 - *Zero angles now*: makes the current attitude read 0. Do this with the unit mounted on a known level surface.

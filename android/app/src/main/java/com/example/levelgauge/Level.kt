@@ -1,6 +1,7 @@
 package com.example.levelgauge
 
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -46,3 +47,19 @@ fun formatAngle(deg: Double): String {
 /** Picture rotation for an angle: exaggerated by [factor] so small angles are visible, capped at 20 degrees. */
 fun tiltDegrees(angleDeg: Double, factor: Float): Float =
     (angleDeg * factor).coerceIn(-20.0, 20.0).toFloat()
+
+/** Angle at which the bubble reaches the edge of its vial. */
+const val BUBBLE_FULL_SCALE_DEG = 5.0
+
+/**
+ * Where the bubble sits, as a vector inside the unit circle. A real bubble floats to the HIGH side:
+ * roll > 0 means the left side is low, so the bubble goes right (x > 0); pitch > 0 means the nose
+ * is high, so the bubble goes towards the nose (y > 0, "up" on screen).
+ */
+fun bubbleOffset(rollDeg: Double, pitchDeg: Double, fullScaleDeg: Double = BUBBLE_FULL_SCALE_DEG): Pair<Float, Float> {
+    val x = rollDeg / fullScaleDeg
+    val y = pitchDeg / fullScaleDeg
+    val len = hypot(x, y)
+    val k = if (len > 1.0) 1.0 / len else 1.0
+    return Pair((x * k).toFloat(), (y * k).toFloat())
+}

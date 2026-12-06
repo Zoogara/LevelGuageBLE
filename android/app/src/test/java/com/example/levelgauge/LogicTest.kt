@@ -59,4 +59,13 @@ class LogicTest {
         assertEquals(20f, tiltDegrees(30.0, 4f), 0.001f)
         assertEquals(-20f, tiltDegrees(-30.0, 4f), 0.001f)
     }
+
+    @Test fun bubbleFloatsToTheHighSideAndStaysInsideTheVial() {
+        val a = bubbleOffset(0.5, 0.0)
+        assertEquals(0.1f, a.first, 0.001f); assertEquals(0f, a.second, 0.001f)   // left low: bubble right
+        val b = bubbleOffset(0.0, -2.5)
+        assertEquals(-0.5f, b.second, 0.001f)                                      // nose low: bubble down
+        val c = bubbleOffset(6.0, 8.0)                                             // beyond the edge: clamped
+        assertEquals(0.6f, c.first, 0.001f); assertEquals(0.8f, c.second, 0.001f)
+    }
 }

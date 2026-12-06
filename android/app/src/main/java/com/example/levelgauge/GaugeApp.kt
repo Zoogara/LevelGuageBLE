@@ -44,6 +44,9 @@ class GaugeApp : Application() {
     }
 }
 
+/** How the phone app draws the gauge. Android Auto always uses its own tiles. */
+enum class GaugeStyle(val label: String) { CARDS("Cards"), BUBBLE("Bubble level") }
+
 /**
  * Per-phone display options. The sign flips exist because which way the board
  * points when mounted in the van decides what "positive" means.
@@ -77,6 +80,16 @@ class Settings(context: Context) {
         _damping.value = v
     }
 
+    private val _style = MutableStateFlow(
+        GaugeStyle.entries.firstOrNull { it.name == prefs.getString(KEY_STYLE, null) } ?: GaugeStyle.CARDS,
+    )
+    val style: StateFlow<GaugeStyle> = _style.asStateFlow()
+
+    fun setStyle(v: GaugeStyle) {
+        prefs.edit().putString(KEY_STYLE, v.name).apply()
+        _style.value = v
+    }
+
     /** How much the gauge pictures exaggerate the real angle (1 = true scale). */
     private val _tilt = MutableStateFlow(prefs.getFloat(KEY_TILT, DEFAULT_TILT).coerceIn(MIN_TILT, MAX_TILT))
     val tilt: StateFlow<Float> = _tilt.asStateFlow()
@@ -92,6 +105,7 @@ class Settings(context: Context) {
         const val MIN_TILT = 1f
         const val MAX_TILT = 5f
         private const val KEY_TILT = "tilt"
+        private const val KEY_STYLE = "style"
         private const val KEY_DAMPING = "damping"
         private const val KEY_FLIP_ROLL = "flipRoll"
         private const val KEY_FLIP_PITCH = "flipPitch"
