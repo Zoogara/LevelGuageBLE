@@ -207,8 +207,8 @@ fun GaugeScreen(gauge: StateFlow<GaugeState>, settings: Settings) {
     }
 }
 
-/** Real angles are tiny, so the picture exaggerates them (x4, capped) to be visible at a glance. */
-private fun tiltDegrees(angleDeg: Double): Float = (angleDeg * 4).coerceIn(-20.0, 20.0).toFloat()
+/** Real angles are small, so the picture exaggerates them a little (x1.5, capped) to be visible at a glance. */
+private fun tiltDegrees(angleDeg: Double): Float = (angleDeg * 1.5).coerceIn(-20.0, 20.0).toFloat()
 
 @Composable
 private fun GaugeCard(

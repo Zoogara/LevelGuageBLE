@@ -78,7 +78,7 @@ was erased or the passkey changed). Open the phone's Bluetooth settings, forget 
 Each additional phone pairs the same way with the same passkey.
 
 **Gauge tab:** roll and pitch cards, green inside your level zone, amber within 3x the zone, red beyond. Each card
-shows the angle and how much to raise a side or the jockey wheel. Each card has a caravan picture (rear view for roll, side view for pitch) that tilts with the live angle, exaggerated four times so it is visible. Side by side in landscape. The advice is shown
+shows the angle and how much to raise a side or the jockey wheel. Each card has a caravan picture (rear view for roll, side view for pitch) that tilts with the live angle, exaggerated 1.5 times so it is visible. Side by side in landscape. The advice is shown
 even when green, so you can see the remaining difference.
 
 **Setup tab:**
