@@ -29,4 +29,14 @@ class ProtocolTest {
         val b = Protocol.encodeConfig(GaugeConfig(1, 2, 3, 4, mount = 1))
         assertArrayEquals(byteArrayOf(1, 0, 2, 0, 3, 0, 4, 0, 1), b)
     }
+
+    @Test fun pinValidationAndEncoding() {
+        assertEquals(true, Protocol.isValidPin("123456"))
+        assertEquals(false, Protocol.isValidPin("012345"))
+        assertEquals(false, Protocol.isValidPin("12345"))
+        assertEquals(false, Protocol.isValidPin("1234567"))
+        assertEquals(false, Protocol.isValidPin("12a456"))
+        // 883733 = 0x000D7C15, little-endian
+        assertArrayEquals(byteArrayOf(0x15, 0x7C, 0x0D, 0), Protocol.encodePin(883733))
+    }
 }

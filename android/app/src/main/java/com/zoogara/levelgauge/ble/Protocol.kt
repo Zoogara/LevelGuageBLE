@@ -10,6 +10,7 @@ object Protocol {
     val ANGLES: UUID = UUID.fromString("4fd818f1-7bc1-48b6-8ed8-e88b4ec88467")
     val CONFIG: UUID = UUID.fromString("ddd32991-d620-4b2a-a727-7bacbb48c976")
     val COMMAND: UUID = UUID.fromString("8b135ebc-3fb6-4319-9765-e1f87c5be80a")
+    val PIN: UUID = UUID.fromString("88c63ed6-c8bc-4b63-97f6-0d7e5197cc1c")
     val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
     const val CMD_ZERO_NOW: Byte = 0x01
@@ -36,6 +37,15 @@ object Protocol {
             mount = if (bytes.size == CONFIG_SIZE) b.get().toInt() and 0xFF else 0,
         )
     }
+
+    const val PIN_MIN = 100000
+    const val PIN_MAX = 999999
+
+    fun isValidPin(text: String) = text.length == 6 && text.toIntOrNull()?.let { it in PIN_MIN..PIN_MAX } == true
+
+    /** The 6-digit PIN as a little-endian uint32. */
+    fun encodePin(pin: Int): ByteArray =
+        ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(pin).array()
 
     fun encodeConfig(c: GaugeConfig): ByteArray =
         ByteBuffer.allocate(CONFIG_SIZE).order(ByteOrder.LITTLE_ENDIAN)

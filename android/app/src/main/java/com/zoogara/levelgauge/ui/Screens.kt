@@ -72,6 +72,7 @@ import com.zoogara.levelgauge.ble.GaugeClient
 import com.zoogara.levelgauge.ble.GaugeConfig
 import com.zoogara.levelgauge.ble.GaugeState
 import com.zoogara.levelgauge.ble.Mount
+import com.zoogara.levelgauge.ble.Protocol
 import com.zoogara.levelgauge.formatAngle
 import com.zoogara.levelgauge.levelStatus
 import com.zoogara.levelgauge.linkText
@@ -348,6 +349,7 @@ fun SetupScreen(client: GaugeClient, settings: Settings) {
             Text("Connect to the gauge to edit calibration.")
         } else {
             ConfigForm(cfg) { client.writeConfig(it) }
+            PinSection(client)
             OutlinedButton(onClick = { confirmZero = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("Zero angles now")
             }
@@ -371,6 +373,38 @@ fun SetupScreen(client: GaugeClient, settings: Settings) {
                 TextButton(onClick = { client.zeroNow(); confirmZero = false }) { Text("Zero") }
             },
             dismissButton = { TextButton(onClick = { confirmZero = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun PinSection(client: GaugeClient) {
+    var pin by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf(false) }
+    Text("Pairing PIN (stored on the device)", style = MaterialTheme.typography.titleMedium)
+    Field("New 6-digit PIN", pin, KeyboardOptions(keyboardType = KeyboardType.NumberPassword)) {
+        pin = it.filter(Char::isDigit).take(6)
+    }
+    Button(
+        onClick = { confirm = true },
+        enabled = Protocol.isValidPin(pin),
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text("Change PIN") }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text("Change the PIN?") },
+            text = {
+                Text(
+                    "The gauge forgets every paired phone and disconnects. Each phone must pair again " +
+                        "and type the new PIN ($pin). Holding the BOOT button for 10 seconds resets " +
+                        "the PIN to a new random one.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { client.changePin(pin.toInt()); pin = ""; confirm = false }) { Text("Change") }
+            },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
         )
     }
 }

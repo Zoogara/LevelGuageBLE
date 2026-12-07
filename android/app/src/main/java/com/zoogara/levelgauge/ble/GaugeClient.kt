@@ -64,6 +64,7 @@ class GaugeClient(context: Context) {
     private var anglesChar: BluetoothGattCharacteristic? = null
     private var configChar: BluetoothGattCharacteristic? = null
     private var commandChar: BluetoothGattCharacteristic? = null
+    private var pinChar: BluetoothGattCharacteristic? = null
 
     // Pairing: the device only talks to a bonded (passkey-authenticated) phone. We bond
     // before discovering services; Android shows the passkey dialog.
@@ -159,6 +160,26 @@ class GaugeClient(context: Context) {
 
     fun clearZero() = command(Protocol.CMD_CLEAR_ZERO)
 
+    /**
+     * Sets a new pairing PIN on the device. The device then forgets all pairings and drops the
+     * link; we forget ours too, so the next connection asks Android for the new PIN.
+     */
+    fun changePin(pin: Int) {
+        handler.post {
+            val c = pinChar ?: return@post
+            enqueue { write(c, Protocol.encodePin(pin)) }
+        }
+    }
+
+    /** Removes the phone's pairing with [device] (a hidden API, so best effort). */
+    private fun forgetBond(device: BluetoothDevice) {
+        try {
+            device.javaClass.getMethod("removeBond").invoke(device)
+        } catch (_: Exception) {
+            // The user can still forget the device in the phone's Bluetooth settings.
+        }
+    }
+
     private fun command(opcode: Byte) {
         handler.post {
             val c = commandChar ?: return@post
@@ -227,6 +248,7 @@ class GaugeClient(context: Context) {
         anglesChar = null
         configChar = null
         commandChar = null
+        pinChar = null
         gatt?.close()
         gatt = null
     }
@@ -266,6 +288,7 @@ class GaugeClient(context: Context) {
                 anglesChar = svc?.getCharacteristic(Protocol.ANGLES)
                 configChar = svc?.getCharacteristic(Protocol.CONFIG)
                 commandChar = svc?.getCharacteristic(Protocol.COMMAND)
+                pinChar = svc?.getCharacteristic(Protocol.PIN)
                 val a = anglesChar
                 val c = configChar
                 if (status != BluetoothGatt.GATT_SUCCESS || a == null || c == null || commandChar == null) {
@@ -302,7 +325,15 @@ class GaugeClient(context: Context) {
         }
 
         override fun onCharacteristicWrite(g: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
-            handler.post { if (g == gatt) opDone() }
+            handler.post {
+                if (g != gatt) return@post
+                if (ch.uuid == Protocol.PIN && status == BluetoothGatt.GATT_SUCCESS) {
+                    // The device is about to forget all pairings and disconnect.
+                    forgetBond(g.device)
+                    failure = "PIN changed. Enter the new PIN when Android asks."
+                }
+                opDone()
+            }
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
@@ -316,7 +347,10 @@ class GaugeClient(context: Context) {
             if (status == GATT_INSUFFICIENT_AUTHENTICATION || status == GATT_INSUFFICIENT_ENCRYPTION) {
                 // We think we are bonded but the device does not accept the keys, e.g. it was
                 // re-flashed or its bonds were erased.
-                failLink("Pairing no longer valid. Forget \"LevelGuage\" in the phone's Bluetooth settings.")
+                // The device was factory reset or re-flashed: drop our stale pairing so the next
+                // connection asks for the PIN again.
+                forgetBond(g.device)
+                failLink("Pairing was reset. Enter the device's PIN when Android asks.")
                 return@post
             }
             if (status == BluetoothGatt.GATT_SUCCESS && uuid == Protocol.CONFIG) {

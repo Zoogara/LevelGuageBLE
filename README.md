@@ -40,14 +40,11 @@ cd firmware
 pio run -t upload        # add --upload-port /dev/cu.usbserial-XXXX if there are several
 ```
 
-**Passkey.** The firmware will not build until you give it a pairing passkey:
-
-```
-cp include/passkey.h.example include/passkey.h     # then edit: any 6 digits, 100000-999999
-```
-
-`include/passkey.h` is git-ignored. This is the number you type on the phone the first time you pair.
-Changing it later means reflashing, and the phone must forget the old pairing (see below).
+**Pairing PIN.** Each device makes its own random 6-digit PIN the first time it starts, and keeps it in flash.
+It is printed on the serial console (115200 baud) at every start: `Pairing PIN: 123456`. Write it on the case.
+You can change it from the app (Setup, *Pairing PIN*). Holding the **BOOT** button (GPIO0, marked `0` on the
+SparkFun ESP32 Thing) for 10 seconds is a **factory reset**: the LED flickers, then the board erases the
+settings, PIN and pairings and restarts with a new random PIN. Read it from the serial console again.
 
 The board advertises as `LevelGuage`. Serial output (115200 baud) prints `Advertising as LevelGuage`, and
 `MPU6050 not found` if the sensor does not answer, so check the wiring in that case. The first boot logs a few
@@ -72,13 +69,15 @@ If Gradle complains about the JDK, point `JAVA_HOME` at the one bundled with And
 On first run, allow the Bluetooth ("Nearby devices") permission. The app connects while it is in the foreground.
 
 **Pairing (first time only).** The status line shows "Pairing: enter the 6-digit passkey when Android asks".
-Android shows a pairing dialog: type the passkey from `passkey.h`. The phone remembers it afterwards. Pair on
+Android shows a pairing dialog: type the device's PIN (see above). The phone remembers it afterwards. Pair on
 the phone, not in the car: Android Auto cannot show the dialog. If you cancel or mistype, the app retries after
-about 15 seconds.
+about 15 seconds. Each additional phone pairs the same way with the same PIN.
 
-If the status says "Pairing no longer valid", the device and phone disagree (for example the device's flash
-was erased or the passkey changed). Open the phone's Bluetooth settings, forget "LevelGuage", and connect again.
-Each additional phone pairs the same way with the same passkey.
+**Changing the PIN.** In Setup (while connected), type a new 6-digit PIN and press *Change PIN*. The gauge forgets
+every paired phone and disconnects; the app drops its side of the pairing too, reconnects and Android asks for
+the new PIN. Other phones must pair again with the new PIN. After a factory reset the app notices the stale
+pairing, forgets it and asks for the (new) PIN. If that does not happen, forget "LevelGuage" in the phone's
+Bluetooth settings.
 
 **Gauge tab:** roll and pitch cards, green inside your level zone, amber within 3x the zone, red beyond. Each card
 shows the angle and how much to raise a side or the jockey wheel. Each card has a caravan picture (rear view for roll, side view for pitch) that tilts with the live angle, exaggerated so it is visible (1.5 times by default, set in Setup). Side by side in landscape. The advice is shown
@@ -123,12 +122,12 @@ Play accepts only signed Android App Bundles. Signing uses an upload key that is
 Without `keystore.properties` the release build is simply unsigned. Release builds only accept Google's Android Auto and Automotive OS hosts (`GaugeCarAppService`); debug builds accept any host.
 
 ## Status and limits
-- Verified: firmware builds, flashes and runs; the app pairs with the passkey, connects, shows live angles,
+- Verified: firmware builds, flashes and runs; the app pairs, connects, shows live angles,
   rotates without dropping the link; the car screen works in the DHU, including with driving restrictions switched on, at 800x480 and 1280x720.
 - **Not verified:** a real car, a 1920x1080 head unit, the Play Store route, and the mounting sign conventions on
   an actual van.
-- **Security is a shared fixed passkey**, not a per-pairing one. Reads and writes need a bonded,
-  encrypted link, which stops casual access (notification privacy has not been tested), but anyone who learns the passkey can pair. Keep `passkey.h` private.
+- **Security is a shared PIN**, not a per-pairing one. Reads and writes need a bonded,
+  encrypted link, which stops casual access (notification privacy has not been tested), but anyone who learns the PIN can pair. Anyone with physical access can factory reset the board with the BOOT button.
   Pairing, including "pairing lost", has only been exercised on one phone.
 - The car screen centres its two tiles with an invisible spacer. That is exact on a four-tile-wide grid and only
   approximate on other screen widths.

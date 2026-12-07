@@ -10,6 +10,7 @@ multi-byte values are **little-endian**. Angles are in **centidegrees**
 | Angles | `4fd818f1-7bc1-48b6-8ed8-e88b4ec88467` | read, notify | `int16 roll, int16 pitch` (4 bytes) |
 | Config | `ddd32991-d620-4b2a-a727-7bacbb48c976` | read, write | `uint16 rollZone, uint16 pitchZone, uint16 wheelbase, uint16 drawbar` (8 bytes) |
 | Command | `8b135ebc-3fb6-4319-9765-e1f87c5be80a` | write | `uint8 opcode` (1 byte) |
+| PIN | `88c63ed6-c8bc-4b63-97f6-0d7e5197cc1c` | write only | `uint32` new 6-digit PIN, 100000-999999 (4 bytes) |
 
 ## Angles
 Already corrected by the stored zero offsets. Sent at 5 Hz while a client is
@@ -34,7 +35,7 @@ of any other length is ignored.
 | `0x02` | Clear zero offsets |
 
 ## Security
-All three characteristics require an **encrypted, authenticated** link. The device uses LE Secure Connections
+All four characteristics require an **encrypted, authenticated** link. The device uses LE Secure Connections
 with bonding and MITM protection, and a fixed 6-digit **passkey** that the user types on the phone
 (device I/O capability: display only). Without a bond, reads and writes fail with ATT error 5
 (insufficient authentication) or 15 (insufficient encryption). The device disconnects any central whose
@@ -45,6 +46,9 @@ connecting if the device is not bonded). Reads and writes are enforced by the de
 also refuses an unbonded central's notification subscription has not been tested, so do not rely on notifications
 being private.
 
-The passkey is set at build time (`firmware/include/passkey.h`, not in git). It protects against casual or
-accidental access, not a determined attacker who can watch the pairing: a static passkey is the same for
-every pairing, so anyone who learns it can pair. Keep it private, and change it and reflash if it leaks.
+The passkey is a random 6-digit PIN, generated on the device's first start (or after a factory reset), stored in
+flash and printed on the serial console. Writing the PIN characteristic replaces it; the device then deletes all
+bonds and disconnects every central (about 0.5 s after acknowledging the write), so each phone must pair again.
+Holding the BOOT button (GPIO0) for 10 s erases all settings, the PIN and the bonds and restarts the device.
+A static PIN protects against casual or accidental access, not a determined attacker who can watch the
+pairing: anyone who learns it can pair.

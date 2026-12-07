@@ -6,21 +6,18 @@
 #include <Preferences.h>
 #include <Wire.h>
 
-#if __has_include("passkey.h")
-#include "passkey.h"
-#else
-#error "Create include/passkey.h from include/passkey.h.example and choose a 6-digit passkey"
-#endif
-static_assert(BLE_PASSKEY >= 100000 && BLE_PASSKEY <= 999999, "BLE_PASSKEY must be 6 digits");
-
 #define SERVICE_UUID "8049a5e9-c276-46f4-aa35-135125375f5f"
 #define ANGLES_UUID  "4fd818f1-7bc1-48b6-8ed8-e88b4ec88467"
 #define CONFIG_UUID  "ddd32991-d620-4b2a-a727-7bacbb48c976"
 #define COMMAND_UUID "8b135ebc-3fb6-4319-9765-e1f87c5be80a"
+#define PIN_UUID     "88c63ed6-c8bc-4b63-97f6-0d7e5197cc1c"
 
 constexpr uint32_t SAMPLE_INTERVAL_MS = 200;  // 5 Hz
 constexpr uint8_t CMD_ZERO_NOW = 0x01;
 constexpr uint8_t CMD_CLEAR_ZERO = 0x02;
+constexpr uint8_t RESET_BTN_PIN = 0;               // the board's BOOT / "0" button (GPIO0, active low)
+constexpr uint8_t LED_PIN = 5;                // blue LED on the SparkFun ESP32 Thing
+constexpr uint32_t RESET_HOLD_MS = 10000;     // hold BOOT this long for a factory reset
 
 // Wire format of the config characteristic (little-endian, ESP32 is LE).
 struct __attribute__((packed)) Config {
@@ -37,6 +34,9 @@ Preferences prefs;
 Config config = {50, 50, 237, 400, 0};
 float rollOffset = 0, pitchOffset = 0;  // degrees
 bool mpuOk = false;
+uint32_t pin = 0;                  // 6-digit pairing PIN, unique per device
+uint32_t unbondAt = 0;             // when to drop bonds/clients after a PIN change (0 = never)
+NimBLEServer *server = nullptr;
 
 NimBLECharacteristic *anglesChar, *configChar;
 
@@ -69,6 +69,29 @@ bool readRaw(float &roll, float &pitch) {
   return true;
 }
 
+bool validPin(uint32_t p) { return p >= 100000 && p <= 999999; }
+
+// First boot (or after a factory reset): pick a random PIN, so every device has its own.
+void loadPin() {
+  pin = prefs.getUInt("pin", 0);
+  if (!validPin(pin)) {
+    pin = 100000 + esp_random() % 900000;
+    prefs.putUInt("pin", pin);
+  }
+  NimBLEDevice::setSecurityPasskey(pin);
+}
+
+void factoryReset() {
+  Serial.println("Factory reset: erasing settings, PIN and bonds");
+  for (int i = 0; i < 20; i++) {  // fast LED blink as feedback
+    digitalWrite(LED_PIN, i % 2);
+    delay(60);
+  }
+  prefs.clear();
+  NimBLEDevice::deleteAllBonds();
+  ESP.restart();
+}
+
 void saveConfig() { prefs.putBytes("config", &config, sizeof(config)); }
 void saveOffsets() {
   prefs.putFloat("rollOff", rollOffset);
@@ -93,6 +116,23 @@ class ConfigCallbacks : public NimBLECharacteristicCallbacks {
       rollOffset = pitchOffset = 0;
       saveOffsets();
     }
+  }
+};
+
+// Write-only: a new 6-digit PIN (uint32, little-endian). Bonds are dropped shortly afterwards,
+// from loop(), so the write is acknowledged first and every phone has to pair again.
+class PinCallbacks : public NimBLECharacteristicCallbacks {
+  void onWrite(NimBLECharacteristic *c, NimBLEConnInfo &) override {
+    NimBLEAttValue v = c->getValue();
+    if (v.size() != 4) return;
+    uint32_t n;
+    memcpy(&n, v.data(), 4);
+    if (!validPin(n)) return;
+    pin = n;
+    prefs.putUInt("pin", pin);
+    NimBLEDevice::setSecurityPasskey(pin);
+    unbondAt = millis() + 500;
+    if (unbondAt == 0) unbondAt = 1;
   }
 };
 
@@ -140,6 +180,8 @@ class ServerCallbacks : public NimBLEServerCallbacks {
 void setup() {
   Serial.begin(115200);
 
+  pinMode(RESET_BTN_PIN, INPUT_PULLUP);
+  pinMode(LED_PIN, OUTPUT);
   prefs.begin("levelguage", false);
   prefs.getBytes("config", &config, sizeof(config));  // keeps defaults if absent
   rollOffset = prefs.getFloat("rollOff", 0);
@@ -157,12 +199,13 @@ void setup() {
   }
 
   NimBLEDevice::init("LevelGuage");
+  loadPin();  // after init: sets the passkey the phone must type
+  Serial.printf("Pairing PIN: %06u\n", (unsigned)pin);
   // Bonding + man-in-the-middle protection + LE Secure Connections. The device only
   // "displays" a fixed passkey, so the phone asks the user to type it in.
   NimBLEDevice::setSecurityAuth(true, true, true);
   NimBLEDevice::setSecurityIOCap(BLE_HS_IO_DISPLAY_ONLY);
-  NimBLEDevice::setSecurityPasskey(BLE_PASSKEY);
-  NimBLEServer *server = NimBLEDevice::createServer();
+  server = NimBLEDevice::createServer();
   server->setCallbacks(new ServerCallbacks());
   NimBLEService *svc = server->createService(SERVICE_UUID);
 
@@ -179,6 +222,10 @@ void setup() {
       COMMAND_UUID, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_AUTHEN);
   cmd->setCallbacks(new CommandCallbacks());
 
+  NimBLECharacteristic *pinChar = svc->createCharacteristic(
+      PIN_UUID, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_AUTHEN);
+  pinChar->setCallbacks(new PinCallbacks());
+
   NimBLEAdvertising *adv = NimBLEDevice::getAdvertising();
   adv->addServiceUUID(SERVICE_UUID);
   adv->setName("LevelGuage");
@@ -187,6 +234,22 @@ void setup() {
 }
 
 void loop() {
+  // BOOT button held for 10 s: factory reset.
+  static uint32_t pressedAt = 0;
+  if (digitalRead(RESET_BTN_PIN) == LOW) {
+    if (pressedAt == 0) pressedAt = millis();
+    if (millis() - pressedAt >= RESET_HOLD_MS) factoryReset();
+  } else {
+    pressedAt = 0;
+  }
+
+  // After a PIN change: forget every bond and drop the connected phones, which must pair again.
+  if (unbondAt != 0 && (int32_t)(millis() - unbondAt) >= 0) {
+    unbondAt = 0;
+    NimBLEDevice::deleteAllBonds();
+    for (uint16_t h : server->getPeerDevices()) server->disconnect(h);
+  }
+
   static uint32_t last = 0;
   if (millis() - last < SAMPLE_INTERVAL_MS) return;
   last = millis();
