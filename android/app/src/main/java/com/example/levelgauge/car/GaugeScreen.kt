@@ -1,6 +1,10 @@
 package com.example.levelgauge.car
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.RectF
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -26,6 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.levelgauge.GaugeApp
 import com.example.levelgauge.LevelStatus
+import com.example.levelgauge.R
 import com.example.levelgauge.ble.GaugeClient
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -81,7 +86,7 @@ class GaugeScreen(carContext: CarContext) : Screen(carContext) {
                         GridItem.Builder()
                             .setTitle(c.title)
                             .setText(coloured(c.advice, c.status))
-                            .setImage(tile(c.angle, c.status), GridItem.IMAGE_TYPE_LARGE)
+                            .setImage(tile(c.angle, c.status, c.axis), GridItem.IMAGE_TYPE_LARGE)
                             .build(),
                     )
                 }
@@ -139,28 +144,48 @@ class GaugeScreen(carContext: CarContext) : Screen(carContext) {
         return CarIcon.Builder(IconCompat.createWithBitmap(bmp)).build()
     }
 
-    /** Angle text on a coloured rounded tile, drawn as a bitmap. */
-    private fun tile(angle: String, status: LevelStatus): CarIcon {
+    // The van pictures from the phone app: rear view for roll, side view for pitch.
+    private val vanBack by lazy { BitmapFactory.decodeResource(carContext.resources, R.drawable.van_back) }
+    private val vanSide by lazy { BitmapFactory.decodeResource(carContext.resources, R.drawable.van_side) }
+
+    /** A static van picture above the angle, on a coloured rounded tile, drawn as a bitmap. */
+    private fun tile(angle: String, status: LevelStatus, axis: CarAxis): CarIcon {
         val size = 384
         val bg = when (status) {
             LevelStatus.LEVEL -> 0xFF2E7D32.toInt()
             LevelStatus.CLOSE -> 0xFFF9A825.toInt()
             LevelStatus.OFF -> 0xFFC62828.toInt()
         }
+        val fg = if (status == LevelStatus.CLOSE) Color.BLACK else Color.WHITE
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         canvas.drawRoundRect(
             0f, 0f, size.toFloat(), size.toFloat(), 48f, 48f,
             Paint(Paint.ANTI_ALIAS_FLAG).apply { color = bg },
         )
+
+        // Picture in the top part, fitted inside a 300 x 170 box and centred.
+        val pic = if (axis == CarAxis.ROLL) vanBack else vanSide
+        val scale = minOf(300f / pic.width, 170f / pic.height)
+        val w = pic.width * scale
+        val h = pic.height * scale
+        val left = (size - w) / 2f
+        val top = 24f + (170f - h) / 2f
+        canvas.drawBitmap(
+            pic, null, RectF(left, top, left + w, top + h),
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                colorFilter = PorterDuffColorFilter(fg, PorterDuff.Mode.SRC_IN)
+            },
+        )
+
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (status == LevelStatus.CLOSE) Color.BLACK else Color.WHITE
+            color = fg
             typeface = Typeface.DEFAULT_BOLD
             textAlign = Paint.Align.CENTER
-            textSize = 170f
+            textSize = 120f
         }
         while (text.measureText(angle) > size * 0.9f) text.textSize -= 6f  // shrink to fit
-        canvas.drawText(angle, size / 2f, size / 2f - (text.ascent() + text.descent()) / 2f, text)
+        canvas.drawText(angle, size / 2f, 290f - (text.ascent() + text.descent()) / 2f, text)
         return CarIcon.Builder(IconCompat.createWithBitmap(bmp)).build()
     }
 

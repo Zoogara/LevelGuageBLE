@@ -8,8 +8,13 @@ import com.example.levelgauge.linkText
 import com.example.levelgauge.pitchAdvice
 import com.example.levelgauge.rollAdvice
 
+enum class CarAxis { ROLL, PITCH }
+
 /** What one cell of the car screen shows. */
-data class CarCell(val title: String, val angle: String, val advice: String, val status: LevelStatus)
+data class CarCell(
+    val title: String, val angle: String, val advice: String, val status: LevelStatus,
+    val axis: CarAxis,
+)
 
 /**
  * Everything the car screen needs, with no Android types so it is easy to test.
@@ -43,12 +48,14 @@ fun buildCarModel(
                 rollAdvice(angles.rollDeg, cfg.wheelbaseCm, flipRoll)
                     .replace("Raise right ", "Right up ").replace("Raise left ", "Left up "),
                 levelStatus(roll, cfg.rollZoneCdeg / 100.0),
+                CarAxis.ROLL,
             ),
             CarCell(
                 "Pitch (jockey)", formatAngle(pitch),
                 // The car grid truncates long text; the cell title already says "jockey".
                 pitchAdvice(angles.pitchDeg, cfg.drawbarCm, flipPitch).replace(" jockey wheel", ""),
                 levelStatus(pitch, cfg.pitchZoneCdeg / 100.0),
+                CarAxis.PITCH,
             ),
         ),
     )

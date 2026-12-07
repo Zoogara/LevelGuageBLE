@@ -96,7 +96,7 @@ even when green, so you can see the remaining difference.
 
 ## Android Auto
 The app registers as an Android Auto app in the **IoT** category (Car App Library 1.8.0-rc01, the first release
-with that category) and shows roll and pitch as two large coloured tiles with the advice underneath. The car
+with that category) and shows roll and pitch as two large coloured tiles, each with a small van picture (rear view for roll, side view for pitch) above the angle, and the advice underneath. The pictures are static: Android Auto limits how often a screen may update. The car
 screen holds the Bluetooth connection, so the phone app does not need to be open.
 
 Testing with the Desktop Head Unit emulator (this is what has been tested):
