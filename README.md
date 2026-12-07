@@ -13,6 +13,7 @@ MPU6050 --I2C--> ESP32 (BLE peripheral) --BLE--> Android app --Android Auto--> c
 | [`firmware/`](firmware) | PlatformIO project for the ESP32 (NimBLE, Adafruit MPU6050) |
 | [`android/`](android) | Android app (Kotlin, Jetpack Compose, Car App Library) |
 | [`PROTOCOL.md`](PROTOCOL.md) | The BLE service and characteristics both sides use |
+| [`case/`](case) | 3D-printable case (STL files and the parametric CadQuery model) for the board, sensor and battery |
 
 This is the Bluetooth version. The earlier Wi-Fi access point and web page version is in the [LevelGuage](https://github.com/Zoogara/LevelGuage) repository.
 
@@ -109,7 +110,7 @@ sideloaded APK will not show up. Distribute through Google Play, for personal us
 Console is enough.
 
 ## Images
-`van_back.png` and `van_side.png` (in `android/app/src/main/res/drawable-nodpi`) are the line drawings from the earlier Wi-Fi version. Their original source and licence are not recorded, so confirm that before making this repository public.
+`van_back.png` and `van_side.png` (in `android/app/src/main/res/drawable-nodpi`) are the line drawings from the earlier Wi-Fi version. They come from the web page of the earlier Wi-Fi version, and their original source and licence are not recorded.
 
 ## Status and limits
 - Verified: firmware builds, flashes and runs; the app pairs with the passkey, connects, shows live angles,
