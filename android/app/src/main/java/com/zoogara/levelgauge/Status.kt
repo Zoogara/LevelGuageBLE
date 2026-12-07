@@ -1,6 +1,6 @@
-package com.example.levelgauge
+package com.zoogara.levelgauge
 
-import com.example.levelgauge.ble.Link
+import com.zoogara.levelgauge.ble.Link
 
 /** One-line connection status shared by the phone UI and the car screen. */
 fun linkText(link: Link, message: String?): String = message ?: when (link) {

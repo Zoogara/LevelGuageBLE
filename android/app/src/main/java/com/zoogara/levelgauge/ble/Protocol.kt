@@ -1,4 +1,4 @@
-package com.example.levelgauge.ble
+package com.zoogara.levelgauge.ble
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder

@@ -1,4 +1,4 @@
-package com.example.levelgauge.ui
+package com.zoogara.levelgauge.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -28,9 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.levelgauge.BUBBLE_FULL_SCALE_DEG
-import com.example.levelgauge.LevelStatus
-import com.example.levelgauge.bubbleOffset
+import com.zoogara.levelgauge.BUBBLE_FULL_SCALE_DEG
+import com.zoogara.levelgauge.LevelStatus
+import com.zoogara.levelgauge.bubbleOffset
 
 private val Liquid = Color(0xFFDCE8A4)
 private val Glass = Color(0xFF4A5A5E)

@@ -1,4 +1,4 @@
-package com.example.levelgauge.car
+package com.zoogara.levelgauge.car
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -28,10 +28,10 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.example.levelgauge.GaugeApp
-import com.example.levelgauge.LevelStatus
-import com.example.levelgauge.R
-import com.example.levelgauge.ble.GaugeClient
+import com.zoogara.levelgauge.GaugeApp
+import com.zoogara.levelgauge.LevelStatus
+import com.zoogara.levelgauge.R
+import com.zoogara.levelgauge.ble.GaugeClient
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 

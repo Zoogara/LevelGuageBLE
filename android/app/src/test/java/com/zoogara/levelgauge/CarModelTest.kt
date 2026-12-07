@@ -1,10 +1,10 @@
-package com.example.levelgauge
+package com.zoogara.levelgauge
 
-import com.example.levelgauge.car.buildCarModel
-import com.example.levelgauge.ble.Angles
-import com.example.levelgauge.ble.GaugeConfig
-import com.example.levelgauge.ble.GaugeState
-import com.example.levelgauge.ble.Link
+import com.zoogara.levelgauge.car.buildCarModel
+import com.zoogara.levelgauge.ble.Angles
+import com.zoogara.levelgauge.ble.GaugeConfig
+import com.zoogara.levelgauge.ble.GaugeState
+import com.zoogara.levelgauge.ble.Link
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

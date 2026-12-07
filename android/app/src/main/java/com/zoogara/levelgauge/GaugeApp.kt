@@ -1,11 +1,11 @@
-package com.example.levelgauge
+package com.zoogara.levelgauge
 
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ProcessLifecycleOwner
-import com.example.levelgauge.ble.GaugeClient
+import com.zoogara.levelgauge.ble.GaugeClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

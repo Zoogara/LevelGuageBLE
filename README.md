@@ -59,7 +59,7 @@ same values.
 ## Android app
 **Prebuilt APK.** [`releases/`](releases) holds a zipped debug build (the file name ends with the commit it was built from). Unzip it, copy the `.apk` to the phone and open it, allowing installs from that source. It is debug-signed with the author's debug key, so a build made on another machine cannot install over it without uninstalling first. Not for Google Play.
 
-Needs Android Studio (or a JDK 17+ and the Android SDK, platform 37). Package: `com.example.levelgauge`.
+Needs Android Studio (or a JDK 17+ and the Android SDK, platform 37). Package: `com.zoogara.levelgauge`.
 
 ```
 cd android
@@ -112,6 +112,15 @@ Console is enough.
 ## Images
 `van_back.png` and `van_side.png` (in `android/app/src/main/res/drawable-nodpi`) are the line drawings from the earlier Wi-Fi version. They come from the web page of the earlier Wi-Fi version, and their original source and licence are not recorded.
 
+## Release build (Google Play)
+Play accepts only signed Android App Bundles. Signing uses an upload key that is **not** in this repository:
+
+1. Create a keystore once, outside the repository (`keytool -genkeypair -keystore ~/.levelguage-keys/upload.jks -alias levelguage-upload -keyalg RSA -keysize 4096 -validity 10000`). Back it up somewhere safe. Play App Signing lets you reset a lost upload key, but only with Google's help.
+2. Create `android/keystore.properties` (git-ignored) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
+3. `cd android && ./gradlew bundleRelease` gives `app/build/outputs/bundle/release/app-release.aab`. Raise `versionCode` in `app/build.gradle.kts` for every upload.
+
+Without `keystore.properties` the release build is simply unsigned. Release builds only accept Google's Android Auto and Automotive OS hosts (`GaugeCarAppService`); debug builds accept any host.
+
 ## Status and limits
 - Verified: firmware builds, flashes and runs; the app pairs with the passkey, connects, shows live angles,
   rotates without dropping the link; the car screen works in the DHU, including with driving restrictions switched on, at 800x480 and 1280x720.
@@ -120,7 +129,5 @@ Console is enough.
 - **Security is a shared fixed passkey**, not a per-pairing one. Reads and writes need a bonded,
   encrypted link, which stops casual access (notification privacy has not been tested), but anyone who learns the passkey can pair. Keep `passkey.h` private.
   Pairing, including "pairing lost", has only been exercised on one phone.
-- The car host check currently accepts any Android Auto host (`GaugeCarAppService`). Restrict it before
-  distributing the app beyond yourself.
 - The car screen centres its two tiles with an invisible spacer. That is exact on a four-tile-wide grid and only
   approximate on other screen widths.

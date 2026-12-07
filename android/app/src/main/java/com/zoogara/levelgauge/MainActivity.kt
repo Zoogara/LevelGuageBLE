@@ -1,10 +1,10 @@
-package com.example.levelgauge
+package com.zoogara.levelgauge
 
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import com.example.levelgauge.ui.LevelGaugeApp
+import com.zoogara.levelgauge.ui.LevelGaugeApp
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as GaugeApp

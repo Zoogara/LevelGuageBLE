@@ -1,4 +1,4 @@
-package com.example.levelgauge
+package com.zoogara.levelgauge
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

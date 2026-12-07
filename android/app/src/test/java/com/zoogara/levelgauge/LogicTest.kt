@@ -1,7 +1,7 @@
-package com.example.levelgauge
+package com.zoogara.levelgauge
 
-import com.example.levelgauge.ble.GaugeConfig
-import com.example.levelgauge.ble.Protocol
+import com.zoogara.levelgauge.ble.GaugeConfig
+import com.zoogara.levelgauge.ble.Protocol
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

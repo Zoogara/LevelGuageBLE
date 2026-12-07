@@ -1,12 +1,12 @@
-package com.example.levelgauge.car
+package com.zoogara.levelgauge.car
 
-import com.example.levelgauge.LevelStatus
-import com.example.levelgauge.ble.GaugeState
-import com.example.levelgauge.formatAngle
-import com.example.levelgauge.levelStatus
-import com.example.levelgauge.linkText
-import com.example.levelgauge.pitchAdvice
-import com.example.levelgauge.rollAdvice
+import com.zoogara.levelgauge.LevelStatus
+import com.zoogara.levelgauge.ble.GaugeState
+import com.zoogara.levelgauge.formatAngle
+import com.zoogara.levelgauge.levelStatus
+import com.zoogara.levelgauge.linkText
+import com.zoogara.levelgauge.pitchAdvice
+import com.zoogara.levelgauge.rollAdvice
 
 enum class CarAxis { ROLL, PITCH }
 

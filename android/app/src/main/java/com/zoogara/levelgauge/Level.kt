@@ -1,4 +1,4 @@
-package com.example.levelgauge
+package com.zoogara.levelgauge
 
 import kotlin.math.abs
 import kotlin.math.hypot

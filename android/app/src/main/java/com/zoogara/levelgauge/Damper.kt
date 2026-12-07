@@ -1,7 +1,7 @@
-package com.example.levelgauge
+package com.zoogara.levelgauge
 
-import com.example.levelgauge.ble.Angles
-import com.example.levelgauge.ble.GaugeState
+import com.zoogara.levelgauge.ble.Angles
+import com.zoogara.levelgauge.ble.GaugeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
