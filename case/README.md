@@ -20,7 +20,7 @@ Outside size 96.8 x 59 x 26.4 mm with the lid on. Print both parts flat, base op
 - **Lid:** four M2.5 self-tapping screws in the end walls.
 
 ## Orientation in the van
-The side of the MPU6050 with the mounting holes is the **back** of the van, so the header side and the lid's FRONT arrow point to the front. Mount the case square to the van's axes and level, then use *Zero angles now* in the app. The firmware needs the MPU6050's X axis along the van's front-to-back axis. The X arrow direction on the board was not confirmed, and the app's reverse switches fix a wrong sign but not swapped axes.
+The side of the MPU6050 with the mounting holes is the **back** of the van, so the header side and the lid's FRONT arrow point to the front. Mount the case square to the van's axes and level, then use *Zero angles now* in the app. The case can also stand on its edge with the FRONT arrow pointing up (choose *Upright* under *Mounting* in the app, and which way the lid faces). In the default flat mounting the firmware needs the MPU6050's X axis along the van's front-to-back axis. The X arrow direction on the board was not confirmed, and the app's reverse switches fix a wrong sign but not swapped axes.
 
 ## Assembly order
 1. Glue the MPU6050 onto its pins.

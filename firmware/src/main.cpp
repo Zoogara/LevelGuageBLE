@@ -28,11 +28,13 @@ struct __attribute__((packed)) Config {
   uint16_t pitchZone;   // centidegrees
   uint16_t wheelbase;   // cm
   uint16_t drawbar;     // cm
+  uint8_t mount;        // 0 flat, 1 upright (lid to front/rear), 2 upright (lid to side)
 };
+constexpr size_t CONFIG_V1_SIZE = 8;  // older apps write 8 bytes (no mount)
 
 Adafruit_MPU6050 mpu;
 Preferences prefs;
-Config config = {50, 50, 237, 400};
+Config config = {50, 50, 237, 400, 0};
 float rollOffset = 0, pitchOffset = 0;  // degrees
 bool mpuOk = false;
 
@@ -43,10 +45,27 @@ bool readRaw(float &roll, float &pitch) {
   if (!mpuOk) return false;
   sensors_event_t a, g, t;
   if (!mpu.getEvent(&a, &g, &t)) return false;
-  roll = atan2(a.acceleration.y, a.acceleration.z) * 180.0 / PI;
-  pitch = atan2(-a.acceleration.x,
-                sqrt(a.acceleration.y * a.acceleration.y + a.acceleration.z * a.acceleration.z)) *
-          180.0 / PI;
+  const float ax = a.acceleration.x, ay = a.acceleration.y, az = a.acceleration.z;
+  float rollRad, pitchRad;
+  if (config.mount == 0) {
+    // Flat: Z up, X along the van.
+    rollRad = atan2(ay, az);
+    pitchRad = atan2(-ax, sqrt(ay * ay + az * az));
+  } else {
+    // Upright (FRONT arrow up): the board's X axis runs front-to-back, so X is vertical and
+    // Y and Z are the horizontal ones. The sign of X does not matter (fabs); the app's reverse
+    // switches fix the direction of roll/pitch.
+    const float up = fabs(ax);
+    if (config.mount == 1) {  // lid to the front/rear: Z along the van, Y across it
+      rollRad = atan2(ay, up);
+      pitchRad = atan2(az, up);
+    } else {  // lid to a side: Y along the van, Z across it
+      rollRad = atan2(az, up);
+      pitchRad = atan2(ay, up);
+    }
+  }
+  roll = rollRad * 180.0 / PI;
+  pitch = pitchRad * 180.0 / PI;
   return true;
 }
 
@@ -59,16 +78,21 @@ void saveOffsets() {
 class ConfigCallbacks : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic *c, NimBLEConnInfo &) override {
     NimBLEAttValue v = c->getValue();
-    if (v.size() != sizeof(Config)) return;  // ignore malformed writes
-    Config n;
-    memcpy(&n, v.data(), sizeof(n));
+    if (v.size() != sizeof(Config) && v.size() != CONFIG_V1_SIZE) return;  // ignore malformed writes
+    Config n = config;  // an 8-byte write keeps the stored mount
+    memcpy(&n, v.data(), v.size());
     // Sanity limits: zones up to 10 deg, lengths up to 20 m.
-    if (n.rollZone > 1000 || n.pitchZone > 1000 || n.wheelbase > 2000 || n.drawbar > 2000) {
+    if (n.rollZone > 1000 || n.pitchZone > 1000 || n.wheelbase > 2000 || n.drawbar > 2000 || n.mount > 2) {
       c->setValue((uint8_t *)&config, sizeof(config));  // revert to stored value
       return;
     }
+    const bool mountChanged = n.mount != config.mount;
     config = n;
     saveConfig();
+    if (mountChanged) {  // old zero offsets no longer mean anything
+      rollOffset = pitchOffset = 0;
+      saveOffsets();
+    }
   }
 };
 

@@ -2,6 +2,7 @@ package com.zoogara.levelgauge.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,8 +49,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -65,6 +71,7 @@ import com.zoogara.levelgauge.Settings
 import com.zoogara.levelgauge.ble.GaugeClient
 import com.zoogara.levelgauge.ble.GaugeConfig
 import com.zoogara.levelgauge.ble.GaugeState
+import com.zoogara.levelgauge.ble.Mount
 import com.zoogara.levelgauge.formatAngle
 import com.zoogara.levelgauge.levelStatus
 import com.zoogara.levelgauge.linkText
@@ -200,14 +207,14 @@ fun GaugeScreen(gauge: StateFlow<GaugeState>, settings: Settings) {
                             rollAdvice(angles.rollDeg, cfg.wheelbaseCm, flipRoll),
                             levelStatus(roll, cfg.rollZoneCdeg / 100.0), rollMod, landscape,
                             // Rear view. Positive roll = "raise left" = left side low = anticlockwise.
-                            R.drawable.van_back, -tiltDegrees(roll, tilt),
+                            R.drawable.van_back, -tiltDegrees(roll, tilt), -roll, roll,
                         )
                         GaugeCard(
                             "Pitch (nose / tail)", formatAngle(pitch),
                             pitchAdvice(angles.pitchDeg, cfg.drawbarCm, flipPitch),
                             levelStatus(pitch, cfg.pitchZoneCdeg / 100.0), pitchMod, landscape,
                             // Side view, hitch on the left. Positive pitch = nose high = clockwise.
-                            R.drawable.van_side, tiltDegrees(pitch, tilt),
+                            R.drawable.van_side, tiltDegrees(pitch, tilt), pitch, -pitch,
                         )
                     }
                     if (landscape) {
@@ -227,7 +234,7 @@ fun GaugeScreen(gauge: StateFlow<GaugeState>, settings: Settings) {
 @Composable
 private fun GaugeCard(
     title: String, angle: String, advice: String, status: LevelStatus, modifier: Modifier, compact: Boolean,
-    image: Int, tilt: Float,
+    image: Int, tilt: Float, leftDeg: Double, rightDeg: Double,
 ) {
     // Dark text on amber, white on green and red, for contrast.
     val fg = if (status == LevelStatus.CLOSE) Color.Black else Color.White
@@ -237,14 +244,61 @@ private fun GaugeCard(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(title, color = fg, fontSize = if (compact) 14.sp else 18.sp)
-        // The picture takes all the space the text leaves.
-        Image(
-            painterResource(image), contentDescription = null,
-            colorFilter = ColorFilter.tint(fg),
-            modifier = Modifier.weight(1f).fillMaxWidth().rotate(tilt),
-        )
+        // Smaller picture inside two curved +-5 degree scales. Each marker line shows how high
+        // that end of the van is (real angle, not the exaggerated picture tilt).
+        val marker = if (status == LevelStatus.CLOSE) Color(0xFF0D47A1) else Color(0xFF00E5FF)
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Image(
+                painterResource(image), contentDescription = null,
+                colorFilter = ColorFilter.tint(fg),
+                modifier = Modifier.fillMaxWidth(0.58f).fillMaxHeight(0.85f).rotate(tilt),
+            )
+            CurvedScales(leftDeg, rightDeg, fg, marker, Modifier.fillMaxSize())
+        }
         Text(angle, color = fg, fontSize = if (compact) 30.sp else 40.sp, fontWeight = FontWeight.Bold)
         Text(advice, color = fg, fontSize = if (compact) 18.sp else 26.sp, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * Two arcs centred on the picture, one each side: +5 at the top, 0 level with the centre, -5 at the
+ * bottom. A contrasting radial line marks [leftDeg] on the left arc and [rightDeg] on the right.
+ */
+@Composable
+private fun CurvedScales(leftDeg: Double, rightDeg: Double, color: Color, marker: Color, modifier: Modifier) {
+    val measurer = rememberTextMeasurer()
+    val label = TextStyle(color = color, fontSize = 10.sp)
+    Canvas(modifier) {
+        val cx = size.width / 2
+        val cy = size.height / 2
+        val r = size.width / 2 - 10.dp.toPx()
+        val room = cy - 14.dp.toPx()
+        // Up to +-30 degrees of arc, less if the card is short.
+        val sweep = Math.toDegrees(Math.asin((room / r).toDouble().coerceIn(0.0, 0.5))).toFloat()
+        fun pt(side: Float, deg: Float, radius: Float): Offset {
+            val a = Math.toRadians((deg / 5f * sweep).toDouble())
+            return Offset(cx + side * radius * Math.cos(a).toFloat(), cy - radius * Math.sin(a).toFloat())
+        }
+        for (side in floatArrayOf(-1f, 1f)) {
+            drawArc(
+                color, startAngle = if (side < 0) 180f - sweep else -sweep, sweepAngle = 2 * sweep, useCenter = false,
+                topLeft = Offset(cx - r, cy - r), size = androidx.compose.ui.geometry.Size(2 * r, 2 * r),
+                style = Stroke(width = 2.dp.toPx()),
+            )
+            for (d in -5..5) {
+                val len = (if (d == 0) 9.dp else if (d % 5 == 0) 7.dp else 4.dp).toPx()
+                drawLine(color, pt(side, d.toFloat(), r - len), pt(side, d.toFloat(), r + len), strokeWidth = 1.dp.toPx())
+            }
+            for ((d, text) in listOf(5f to "+5°", -5f to "−5°")) {
+                val m = measurer.measure(text, label)
+                val at = pt(side, d, r)
+                drawText(m, topLeft = Offset(at.x - m.size.width / 2, if (d > 0) at.y - m.size.height - 7.dp.toPx() else at.y + 7.dp.toPx()))
+            }
+        }
+        for ((side, deg) in listOf(-1f to leftDeg, 1f to rightDeg)) {
+            val v = deg.coerceIn(-5.0, 5.0).toFloat()
+            drawLine(marker, pt(side, v, r - 16.dp.toPx()), pt(side, v, r + 16.dp.toPx()), strokeWidth = 4.dp.toPx())
+        }
     }
 }
 
@@ -338,6 +392,7 @@ private fun ConfigForm(cfg: GaugeConfig, onSave: (GaugeConfig) -> Unit) {
     var pitchZone by remember(cfg) { mutableStateOf(fmtDeg(cfg.pitchZoneCdeg)) }
     var wheelbase by remember(cfg) { mutableStateOf(cfg.wheelbaseCm.toString()) }
     var drawbar by remember(cfg) { mutableStateOf(cfg.drawbarCm.toString()) }
+    var mount by remember(cfg) { mutableStateOf(cfg.mount) }
 
     // Same limits the firmware enforces: zones up to 10 degrees, lengths up to 20 m.
     val parsed = run {
@@ -347,7 +402,7 @@ private fun ConfigForm(cfg: GaugeConfig, onSave: (GaugeConfig) -> Unit) {
         val db = drawbar.toIntOrNull()
         if (rz != null && pz != null && wb != null && db != null &&
             rz in 0..1000 && pz in 0..1000 && wb in 0..2000 && db in 0..2000
-        ) GaugeConfig(rz, pz, wb, db) else null
+        ) GaugeConfig(rz, pz, wb, db, mount) else null
     }
 
     val decimal = KeyboardOptions(keyboardType = KeyboardType.Decimal)
@@ -356,6 +411,19 @@ private fun ConfigForm(cfg: GaugeConfig, onSave: (GaugeConfig) -> Unit) {
     Field("Pitch level zone (± degrees)", pitchZone, decimal) { pitchZone = it }
     Field("Wheelbase / track width (cm)", wheelbase, number) { wheelbase = it }
     Field("Drawbar length (cm)", drawbar, number) { drawbar = it }
+    Text("Mounting of the sensor unit")
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Mount.entries.forEach { m ->
+            FilterChip(selected = mount == m.code, onClick = { mount = m.code }, label = { Text(m.label) })
+        }
+    }
+    if (mount != cfg.mount) {
+        Text(
+            "Changing the mounting clears the zero offsets. Save, level the van, then use Zero angles " +
+                "now, and check the reverse switches.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
     Button(
         onClick = { parsed?.let(onSave) },
         enabled = parsed != null && parsed != cfg,

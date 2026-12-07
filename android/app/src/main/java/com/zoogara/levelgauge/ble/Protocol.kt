@@ -16,7 +16,8 @@ object Protocol {
     const val CMD_CLEAR_ZERO: Byte = 0x02
 
     private const val ANGLES_SIZE = 4
-    private const val CONFIG_SIZE = 8
+    private const val CONFIG_SIZE = 9
+    private const val CONFIG_V1_SIZE = 8  // firmware without the mount byte
 
     fun parseAngles(bytes: ByteArray): Angles? {
         if (bytes.size != ANGLES_SIZE) return null
@@ -25,13 +26,14 @@ object Protocol {
     }
 
     fun parseConfig(bytes: ByteArray): GaugeConfig? {
-        if (bytes.size != CONFIG_SIZE) return null
+        if (bytes.size != CONFIG_SIZE && bytes.size != CONFIG_V1_SIZE) return null
         val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         return GaugeConfig(
             rollZoneCdeg = b.short.toInt() and 0xFFFF,
             pitchZoneCdeg = b.short.toInt() and 0xFFFF,
             wheelbaseCm = b.short.toInt() and 0xFFFF,
             drawbarCm = b.short.toInt() and 0xFFFF,
+            mount = if (bytes.size == CONFIG_SIZE) b.get().toInt() and 0xFF else 0,
         )
     }
 
@@ -41,6 +43,7 @@ object Protocol {
             .putShort(c.pitchZoneCdeg.toShort())
             .putShort(c.wheelbaseCm.toShort())
             .putShort(c.drawbarCm.toShort())
+            .put(c.mount.toByte())
             .array()
 }
 
@@ -56,4 +59,13 @@ data class GaugeConfig(
     val pitchZoneCdeg: Int,
     val wheelbaseCm: Int,
     val drawbarCm: Int,
+    /** How the unit is mounted: see [Mount]. */
+    val mount: Int = 0,
 )
+
+/** Mounting of the sensor unit. [code] is the byte sent to the device. */
+enum class Mount(val code: Int, val label: String) {
+    FLAT(0, "Flat (FRONT arrow forward)"),
+    UPRIGHT_END(1, "Upright, FRONT up, lid faces front/rear"),
+    UPRIGHT_SIDE(2, "Upright, FRONT up, lid faces a side"),
+}

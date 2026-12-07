@@ -21,8 +21,11 @@ confirmed on the van.
 ## Config
 Stored in the ESP32's flash. Units: zones in centidegrees (50 = ±0.50°),
 wheelbase and drawbar in centimetres. The phone app reads this on connect and
-writes the whole 8-byte record to change it. A write of the wrong length is
-ignored.
+writes the whole record to change it. The record is 9 bytes: the four values above
+plus `uint8 mount` (0 = flat, FRONT arrow forward; 1 = upright, FRONT arrow up, lid facing the
+front or rear of the van; 2 = upright, FRONT arrow up, lid facing a side). Changing the mount also
+clears the zero offsets. An 8-byte record (older app) is accepted and keeps the stored mount. A write
+of any other length is ignored.
 
 ## Command opcodes
 | Opcode | Meaning |
