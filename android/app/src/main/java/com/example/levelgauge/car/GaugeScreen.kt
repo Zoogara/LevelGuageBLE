@@ -164,13 +164,13 @@ class GaugeScreen(carContext: CarContext) : Screen(carContext) {
             Paint(Paint.ANTI_ALIAS_FLAG).apply { color = bg },
         )
 
-        // Picture in the top part, fitted inside a 300 x 170 box and centred.
+        // Picture in the top part, fitted inside a 344 x 222 box and centred.
         val pic = if (axis == CarAxis.ROLL) vanBack else vanSide
-        val scale = minOf(300f / pic.width, 170f / pic.height)
+        val scale = minOf(344f / pic.width, 222f / pic.height)
         val w = pic.width * scale
         val h = pic.height * scale
         val left = (size - w) / 2f
-        val top = 24f + (170f - h) / 2f
+        val top = 12f + (222f - h) / 2f
         canvas.drawBitmap(
             pic, null, RectF(left, top, left + w, top + h),
             Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
@@ -182,10 +182,10 @@ class GaugeScreen(carContext: CarContext) : Screen(carContext) {
             color = fg
             typeface = Typeface.DEFAULT_BOLD
             textAlign = Paint.Align.CENTER
-            textSize = 120f
+            textSize = 96f
         }
         while (text.measureText(angle) > size * 0.9f) text.textSize -= 6f  // shrink to fit
-        canvas.drawText(angle, size / 2f, 290f - (text.ascent() + text.descent()) / 2f, text)
+        canvas.drawText(angle, size / 2f, 312f - (text.ascent() + text.descent()) / 2f, text)
         return CarIcon.Builder(IconCompat.createWithBitmap(bmp)).build()
     }
 
