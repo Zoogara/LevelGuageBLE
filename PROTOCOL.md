@@ -46,9 +46,10 @@ connecting if the device is not bonded). Reads and writes are enforced by the de
 also refuses an unbonded central's notification subscription has not been tested, so do not rely on notifications
 being private.
 
-The passkey is a random 6-digit PIN, generated on the device's first start (or after a factory reset), stored in
-flash and printed on the serial console. Writing the PIN characteristic replaces it; the device then deletes all
-bonds and disconnects every central (about 0.5 s after acknowledging the write), so each phone must pair again.
-Holding the BOOT button (GPIO0) for 10 s erases all settings, the PIN and the bonds and restarts the device.
+The passkey is a 6-digit PIN. Each device picks a random factory PIN on its very first start and keeps it in a
+flash namespace that is never erased; both PINs are printed on the serial console at start. Writing the PIN
+characteristic sets a new PIN; the device then deletes all bonds and restarts (about 0.5 s after acknowledging
+the write), so each phone must pair again.
+Holding the BOOT button (GPIO0) for 10 s erases all settings and bonds, restores the factory PIN and restarts the device.
 A static PIN protects against casual or accidental access, not a determined attacker who can watch the
 pairing: anyone who learns it can pair.

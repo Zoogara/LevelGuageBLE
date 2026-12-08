@@ -40,11 +40,12 @@ cd firmware
 pio run -t upload        # add --upload-port /dev/cu.usbserial-XXXX if there are several
 ```
 
-**Pairing PIN.** Each device makes its own random 6-digit PIN the first time it starts, and keeps it in flash.
-It is printed on the serial console (115200 baud) at every start: `Pairing PIN: 123456`. Write it on the case.
-You can change it from the app (Setup, *Pairing PIN*). Holding the **BOOT** button (GPIO0, marked `0` on the
-SparkFun ESP32 Thing) for 10 seconds is a **factory reset**: the LED flickers, then the board erases the
-settings, PIN and pairings and restarts with a new random PIN. Read it from the serial console again.
+**Pairing PIN.** Each device picks its own random 6-digit **factory PIN** the very first time it starts and
+keeps it for good. It is printed on the serial console (115200 baud) at every start: `Pairing PIN: 123456`
+(the PIN in use) and `Factory PIN: 123456`. Write the factory PIN on the case. You can change the PIN from the
+app (Setup, *Pairing PIN*). Holding the **BOOT** button (GPIO0, marked `0` on the SparkFun ESP32 Thing) for
+10 seconds is a **factory reset**: the LED flickers, then the board erases the settings and pairings, puts the
+PIN back to the factory PIN and restarts.
 
 The board advertises as `LevelGuage`. Serial output (115200 baud) prints `Advertising as LevelGuage`, and
 `MPU6050 not found` if the sensor does not answer, so check the wiring in that case. The first boot logs a few

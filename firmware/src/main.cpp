@@ -6,6 +6,8 @@
 #include <Preferences.h>
 #include <Wire.h>
 
+extern "C" int ble_store_clear(void);  // NimBLE: erase every stored bond
+
 #define SERVICE_UUID "8049a5e9-c276-46f4-aa35-135125375f5f"
 #define ANGLES_UUID  "4fd818f1-7bc1-48b6-8ed8-e88b4ec88467"
 #define CONFIG_UUID  "ddd32991-d620-4b2a-a727-7bacbb48c976"
@@ -71,24 +73,49 @@ bool readRaw(float &roll, float &pitch) {
 
 bool validPin(uint32_t p) { return p >= 100000 && p <= 999999; }
 
-// First boot (or after a factory reset): pick a random PIN, so every device has its own.
-void loadPin() {
-  pin = prefs.getUInt("pin", 0);
-  if (!validPin(pin)) {
-    pin = 100000 + esp_random() % 900000;
-    prefs.putUInt("pin", pin);
+// The factory PIN is chosen once, at random, on the very first start, so every device has its
+// own. It lives in its own namespace, which a factory reset never erases: the reset only clears
+// "levelguage", so the PIN falls back to the factory PIN. A PIN set from the app is kept in
+// "levelguage" and overrides it until the next reset.
+uint32_t factoryPin() {
+  Preferences f;
+  f.begin("factory", false);
+  uint32_t p = f.getUInt("pin", 0);
+  if (!validPin(p)) {
+    // Boards flashed before the factory namespace existed keep the PIN they already use.
+    p = prefs.getUInt("pin", 0);
+    if (!validPin(p)) p = 100000 + esp_random() % 900000;
+    f.putUInt("pin", p);
   }
+  f.end();
+  return p;
+}
+
+void loadPin() {
+  const uint32_t factory = factoryPin();
+  pin = prefs.getUInt("pin", 0);
+  if (!validPin(pin)) pin = factory;
   NimBLEDevice::setSecurityPasskey(pin);
+  Serial.printf("Factory PIN: %06u\n", (unsigned)factory);
+}
+
+// Erase every bond in one go. NimBLEDevice::deleteAllBonds() deletes bond by bond and was seen
+// to fail with no phone connected, leaving the old bond in place.
+bool clearBonds() {
+  int rc = ble_store_clear();
+  Serial.printf("Bonds cleared (rc %d), %d bond(s) left\n", rc, NimBLEDevice::getNumBonds());
+  return rc == 0;
 }
 
 void factoryReset() {
-  Serial.println("Factory reset: erasing settings, PIN and bonds");
+  Serial.println("Factory reset: erasing settings and bonds, PIN back to the factory PIN");
   for (int i = 0; i < 20; i++) {  // fast LED blink as feedback
     digitalWrite(LED_PIN, i % 2);
     delay(60);
   }
   prefs.clear();
-  NimBLEDevice::deleteAllBonds();
+  clearBonds();
+  Serial.flush();
   ESP.restart();
 }
 
@@ -168,7 +195,7 @@ class ServerCallbacks : public NimBLEServerCallbacks {
       Serial.println("Pairing failed, disconnecting");
       NimBLEDevice::getServer()->disconnect(info.getConnHandle());
     } else {
-      Serial.println("Paired and encrypted");
+      Serial.printf("Encrypted with %s, %d bond(s) stored\n", info.isBonded() ? "a bond" : "no bond", NimBLEDevice::getNumBonds());
     }
   }
   void onDisconnect(NimBLEServer *, NimBLEConnInfo &, int reason) override {
@@ -230,7 +257,7 @@ void setup() {
   adv->addServiceUUID(SERVICE_UUID);
   adv->setName("LevelGuage");
   adv->start();
-  Serial.println("Advertising as LevelGuage");
+  Serial.printf("Advertising as LevelGuage, %d bond(s) stored\n", NimBLEDevice::getNumBonds());
 }
 
 void loop() {
@@ -243,11 +270,14 @@ void loop() {
     pressedAt = 0;
   }
 
-  // After a PIN change: forget every bond and drop the connected phones, which must pair again.
+  // After a PIN change: forget every bond and restart, so every phone must pair again with the
+  // new PIN. (Pairing after ble_store_clear() fails its DHKey check until the stack restarts.)
   if (unbondAt != 0 && (int32_t)(millis() - unbondAt) >= 0) {
     unbondAt = 0;
-    NimBLEDevice::deleteAllBonds();
-    for (uint16_t h : server->getPeerDevices()) server->disconnect(h);
+    Serial.printf("PIN changed to %06u, restarting\n", (unsigned)pin);
+    clearBonds();
+    Serial.flush();
+    ESP.restart();
   }
 
   static uint32_t last = 0;

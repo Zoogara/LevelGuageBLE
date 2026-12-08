@@ -36,6 +36,8 @@ data class GaugeState(
     val link: Link = Link.IDLE,
     val angles: Angles? = null,
     val config: GaugeConfig? = null,
+    /** The connected device lets the app change its pairing PIN. */
+    val pinSupported: Boolean = false,
     /** Human-readable problem or hint, null when all is well. */
     val message: String? = null,
 )
@@ -65,6 +67,11 @@ class GaugeClient(context: Context) {
     private var configChar: BluetoothGattCharacteristic? = null
     private var commandChar: BluetoothGattCharacteristic? = null
     private var pinChar: BluetoothGattCharacteristic? = null
+    // Links that used the saved pairing but dropped before setup finished. After a factory reset
+    // the device has forgotten us, and some phones fail at encryption without any GATT error.
+    private var usedBond = false
+    private var staleDrops = 0
+    private var cacheRefreshed = false  // once per link: see onServicesDiscovered
 
     // Pairing: the device only talks to a bonded (passkey-authenticated) phone. We bond
     // before discovering services; Android shows the passkey dialog.
@@ -171,6 +178,13 @@ class GaugeClient(context: Context) {
         }
     }
 
+    /** Clears Android's saved service list for this link (a hidden API, so best effort). */
+    private fun refreshCache(g: BluetoothGatt): Boolean = try {
+        g.javaClass.getMethod("refresh").invoke(g) as? Boolean ?: false
+    } catch (_: Exception) {
+        false
+    }
+
     /** Removes the phone's pairing with [device] (a hidden API, so best effort). */
     private fun forgetBond(device: BluetoothDevice) {
         try {
@@ -243,6 +257,8 @@ class GaugeClient(context: Context) {
 
     private fun teardown() {
         awaitingBond = false
+        usedBond = false
+        cacheRefreshed = false
         queue.clear()
         busy = false
         anglesChar = null
@@ -262,6 +278,7 @@ class GaugeClient(context: Context) {
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
                     val dev = g.device
                     if (dev.bondState == BluetoothDevice.BOND_BONDED) {
+                        usedBond = true
                         g.discoverServices()
                     } else {
                         // Not paired yet: pair first (user types the passkey on the phone).
@@ -272,8 +289,15 @@ class GaugeClient(context: Context) {
                         }
                     }
                 } else {
+                    var stale = false
+                    if (usedBond && _state.value.link != Link.CONNECTED && ++staleDrops >= STALE_DROPS) {
+                        staleDrops = 0
+                        stale = true
+                        forgetBond(g.device)
+                    }
                     teardown()
-                    val reason = failure ?: "Disconnected"
+                    val reason = if (stale) "Pairing was reset. Enter the device's PIN when Android asks."
+                    else failure ?: "Disconnected"
                     failure = null
                     _state.update { GaugeState(link = Link.IDLE, message = reason) }
                     if (wanted) retryLater()
@@ -289,6 +313,13 @@ class GaugeClient(context: Context) {
                 configChar = svc?.getCharacteristic(Protocol.CONFIG)
                 commandChar = svc?.getCharacteristic(Protocol.COMMAND)
                 pinChar = svc?.getCharacteristic(Protocol.PIN)
+                if (svc != null && pinChar == null && !cacheRefreshed && refreshCache(g)) {
+                    // Android reuses the service list it saved when the phone first paired, which
+                    // can predate a firmware update. Throw it away once and look again.
+                    cacheRefreshed = true
+                    handler.postDelayed({ if (g == gatt) g.discoverServices() }, 500)
+                    return@post
+                }
                 val a = anglesChar
                 val c = configChar
                 if (status != BluetoothGatt.GATT_SUCCESS || a == null || c == null || commandChar == null) {
@@ -297,7 +328,8 @@ class GaugeClient(context: Context) {
                     return@post
                 }
                 failure = null
-                _state.update { it.copy(link = Link.CONNECTED, message = null) }
+                staleDrops = 0
+                _state.update { it.copy(link = Link.CONNECTED, message = null, pinSupported = pinChar != null) }
                 enqueue { read(c) }
                 enqueue { subscribe(a) }
             }
@@ -421,6 +453,7 @@ class GaugeClient(context: Context) {
     companion object {
         private const val RETRY_MS = 3000L
         private const val LONG_RETRY_MS = 15000L
+        private const val STALE_DROPS = 2
         private const val GATT_INSUFFICIENT_AUTHENTICATION = 5
         private const val GATT_INSUFFICIENT_ENCRYPTION = 15
 

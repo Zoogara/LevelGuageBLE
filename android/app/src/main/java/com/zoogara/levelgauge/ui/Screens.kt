@@ -349,7 +349,7 @@ fun SetupScreen(client: GaugeClient, settings: Settings) {
             Text("Connect to the gauge to edit calibration.")
         } else {
             ConfigForm(cfg) { client.writeConfig(it) }
-            PinSection(client)
+            PinSection(client, state.pinSupported)
             OutlinedButton(onClick = { confirmZero = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("Zero angles now")
             }
@@ -378,10 +378,18 @@ fun SetupScreen(client: GaugeClient, settings: Settings) {
 }
 
 @Composable
-private fun PinSection(client: GaugeClient) {
+private fun PinSection(client: GaugeClient, supported: Boolean) {
     var pin by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf(false) }
     Text("Pairing PIN (stored on the device)", style = MaterialTheme.typography.titleMedium)
+    if (!supported) {
+        Text(
+            "This gauge does not offer PIN changes. Update its firmware, or forget \"LevelGuage\" in the " +
+                "phone's Bluetooth settings and pair again.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        return
+    }
     Field("New 6-digit PIN", pin, KeyboardOptions(keyboardType = KeyboardType.NumberPassword)) {
         pin = it.filter(Char::isDigit).take(6)
     }
@@ -397,8 +405,8 @@ private fun PinSection(client: GaugeClient) {
             text = {
                 Text(
                     "The gauge forgets every paired phone and disconnects. Each phone must pair again " +
-                        "and type the new PIN ($pin). Holding the BOOT button for 10 seconds resets " +
-                        "the PIN to a new random one.",
+                        "and type the new PIN ($pin). Holding the BOOT button for 10 seconds puts " +
+                        "the factory PIN back.",
                 )
             },
             confirmButton = {
