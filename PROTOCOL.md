@@ -8,7 +8,7 @@ multi-byte values are **little-endian**. Angles are in **centidegrees**
 |---|---|---|---|
 | Service | `8049a5e9-c276-46f4-aa35-135125375f5f` | | |
 | Angles | `4fd818f1-7bc1-48b6-8ed8-e88b4ec88467` | read, notify | `int16 roll, int16 pitch` (4 bytes) |
-| Config | `ddd32991-d620-4b2a-a727-7bacbb48c976` | read, write | `uint16 rollZone, uint16 pitchZone, uint16 wheelbase, uint16 drawbar` (8 bytes) |
+| Config | `ddd32991-d620-4b2a-a727-7bacbb48c976` | read, write | `uint16 rollZone, uint16 pitchZone, uint16 wheelbase, uint16 drawbar, uint8 mount, uint8 ios` (10 bytes) |
 | Command | `8b135ebc-3fb6-4319-9765-e1f87c5be80a` | write | `uint8 opcode` (1 byte) |
 | PIN | `88c63ed6-c8bc-4b63-97f6-0d7e5197cc1c` | write only | `uint32` new 6-digit PIN, 100000-999999 (4 bytes) |
 
@@ -22,11 +22,30 @@ confirmed on the van.
 ## Config
 Stored in the ESP32's flash. Units: zones in centidegrees (50 = ±0.50°),
 wheelbase and drawbar in centimetres. The phone app reads this on connect and
-writes the whole record to change it. The record is 9 bytes: the four values above
-plus `uint8 mount` (0 = flat, FRONT arrow forward; 1 = upright, FRONT arrow up, lid facing the
-front or rear of the van; 2 = upright, FRONT arrow up, lid facing a side). Changing the mount also
-clears the zero offsets. An 8-byte record (older app) is accepted and keeps the stored mount. A write
-of any other length is ignored.
+writes the whole record to change it. The record is 10 bytes: the four values above, then
+`uint8 mount` (0 = flat, FRONT arrow forward; 1 = upright, FRONT arrow up, lid facing the
+front or rear of the van; 2 = upright, FRONT arrow up, lid facing a side), then `uint8 ios`
+(1 = iOS mode: Wi-Fi hotspot and web page on, see below). Changing the mount also clears the zero
+offsets. Shorter records from older apps are accepted: 8 bytes keeps the stored mount and iOS mode,
+9 bytes keeps the stored iOS mode. A write of any other length, or with a value out of range, is
+ignored. iOS mode can also change on the device (BOOT double-tap or the web page), and the
+characteristic does not notify, so re-read it to see the current value. Readers should ignore bytes
+beyond those they know, so the record can grow again.
+
+## iOS mode (Wi-Fi)
+When `ios` is 1 the device also runs a WPA2 access point named `LevelGuage-XXXX` (last two MAC bytes),
+password = the 6-digit PIN twice, with mDNS name `level.local` (AP address 192.168.4.1). Bluetooth keeps
+running. HTTP on port 80:
+
+| Request | Does |
+|---|---|
+| `GET /` | the web page (also `/van_back.png`, `/van_side.png`) |
+| `GET /api/state` | `{"ok":true,"r":-123,"p":45,"rz":50,"pz":50,"wb":237,"db":400,"m":0,"ios":1}` (angles in centidegrees, corrected; `ok` false until the sensor has been read) |
+| `POST /api/config?rz=&pz=&wb=&db=&m=` | same values and limits as the Config record; missing ones keep the stored value; 400 if out of range |
+| `POST /api/zero`, `POST /api/clear` | same as command opcodes 0x01 and 0x02 |
+| `POST /api/ios?on=0` | turns iOS mode off (the hotspot stops about 0.5 s later) |
+
+Double-tapping the BOOT button toggles iOS mode.
 
 ## Command opcodes
 | Opcode | Meaning |

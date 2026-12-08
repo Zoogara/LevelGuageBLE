@@ -17,7 +17,7 @@ object Protocol {
     const val CMD_CLEAR_ZERO: Byte = 0x02
 
     private const val ANGLES_SIZE = 4
-    private const val CONFIG_SIZE = 9
+    private const val CONFIG_SIZE = 10
     private const val CONFIG_V1_SIZE = 8  // firmware without the mount byte
 
     fun parseAngles(bytes: ByteArray): Angles? {
@@ -27,14 +27,17 @@ object Protocol {
     }
 
     fun parseConfig(bytes: ByteArray): GaugeConfig? {
-        if (bytes.size != CONFIG_SIZE && bytes.size != CONFIG_V1_SIZE) return null
+        // Shorter records come from older firmware; longer ones from newer firmware, whose extra
+        // bytes are ignored so this app keeps working.
+        if (bytes.size < CONFIG_V1_SIZE) return null
         val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         return GaugeConfig(
             rollZoneCdeg = b.short.toInt() and 0xFFFF,
             pitchZoneCdeg = b.short.toInt() and 0xFFFF,
             wheelbaseCm = b.short.toInt() and 0xFFFF,
             drawbarCm = b.short.toInt() and 0xFFFF,
-            mount = if (bytes.size == CONFIG_SIZE) b.get().toInt() and 0xFF else 0,
+            mount = if (bytes.size >= 9) b.get().toInt() and 0xFF else 0,
+            iosMode = bytes.size >= 10 && b.get().toInt() != 0,
         )
     }
 
@@ -54,6 +57,7 @@ object Protocol {
             .putShort(c.wheelbaseCm.toShort())
             .putShort(c.drawbarCm.toShort())
             .put(c.mount.toByte())
+            .put(if (c.iosMode) 1 else 0)
             .array()
 }
 
@@ -71,6 +75,8 @@ data class GaugeConfig(
     val drawbarCm: Int,
     /** How the unit is mounted: see [Mount]. */
     val mount: Int = 0,
+    /** iOS mode: the device also runs a Wi-Fi hotspot with a web page, for iPhones. */
+    val iosMode: Boolean = false,
 )
 
 /** Mounting of the sensor unit. [code] is the byte sent to the device. */

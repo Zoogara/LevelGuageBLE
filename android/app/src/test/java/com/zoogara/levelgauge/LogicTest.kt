@@ -23,9 +23,9 @@ class LogicTest {
     @Test fun configRoundTripsAndMatchesFirmwareLayout() {
         val c = GaugeConfig(rollZoneCdeg = 50, pitchZoneCdeg = 75, wheelbaseCm = 237, drawbarCm = 400)
         val bytes = Protocol.encodeConfig(c)
-        assertEquals(9, bytes.size)
-        // 50, 75, 237, 400 little-endian, then the mount byte (0 = flat)
-        assertEquals(listOf(50, 0, 75, 0, 237, 0, 400 and 0xFF, 400 shr 8, 0), bytes.map { it.toInt() and 0xFF })
+        assertEquals(10, bytes.size)
+        // 50, 75, 237, 400 little-endian, then mount (0 = flat) and iOS mode (0 = off)
+        assertEquals(listOf(50, 0, 75, 0, 237, 0, 400 and 0xFF, 400 shr 8, 0, 0), bytes.map { it.toInt() and 0xFF })
         assertEquals(c, Protocol.parseConfig(bytes))
     }
 

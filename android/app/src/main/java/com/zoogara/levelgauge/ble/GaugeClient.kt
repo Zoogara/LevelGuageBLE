@@ -161,6 +161,14 @@ class GaugeClient(context: Context) {
         }
     }
 
+    /** Re-reads the calibration, e.g. when it may have changed on the device (BOOT double-tap). */
+    fun refreshConfig() {
+        handler.post {
+            val c = configChar ?: return@post
+            enqueue { read(c) }
+        }
+    }
+
     /** Zero the angles to the current attitude (the device must be level). */
     fun zeroNow() = command(Protocol.CMD_ZERO_NOW)
 

@@ -1,10 +1,18 @@
-// LevelGuage BLE firmware: MPU6050 angles over Bluetooth LE.
+// LevelGuage BLE firmware: MPU6050 angles over Bluetooth LE, plus an optional "iOS mode"
+// Wi-Fi hotspot with a web page for iPhones (which cannot install the Android app).
 // Protocol: see ../PROTOCOL.md
 #include <Adafruit_MPU6050.h>
 #include <Adafruit_Sensor.h>
+#include <ESPmDNS.h>
 #include <NimBLEDevice.h>
 #include <Preferences.h>
+#include <WebServer.h>
+#include <WiFi.h>
 #include <Wire.h>
+#include <esp_mac.h>
+
+#include "van_images.h"
+#include "web_page.h"
 
 extern "C" int ble_store_clear(void);  // NimBLE: erase every stored bond
 
@@ -20,6 +28,10 @@ constexpr uint8_t CMD_CLEAR_ZERO = 0x02;
 constexpr uint8_t RESET_BTN_PIN = 0;               // the board's BOOT / "0" button (GPIO0, active low)
 constexpr uint8_t LED_PIN = 5;                // blue LED on the SparkFun ESP32 Thing
 constexpr uint32_t RESET_HOLD_MS = 10000;     // hold BOOT this long for a factory reset
+constexpr uint32_t TAP_MAX_MS = 500;          // a press shorter than this is a tap
+constexpr uint32_t DOUBLE_TAP_GAP_MS = 700;   // two taps this close together toggle iOS mode
+constexpr uint32_t DEBOUNCE_MS = 30;
+constexpr char MDNS_NAME[] = "level";         // http://level.local
 
 // Wire format of the config characteristic (little-endian, ESP32 is LE).
 struct __attribute__((packed)) Config {
@@ -28,17 +40,24 @@ struct __attribute__((packed)) Config {
   uint16_t wheelbase;   // cm
   uint16_t drawbar;     // cm
   uint8_t mount;        // 0 flat, 1 upright (lid to front/rear), 2 upright (lid to side)
+  uint8_t ios;          // 1 = iOS mode: Wi-Fi hotspot + web page, alongside Bluetooth
 };
 constexpr size_t CONFIG_V1_SIZE = 8;  // older apps write 8 bytes (no mount)
+constexpr size_t CONFIG_V2_SIZE = 9;  // then 9 (no iOS mode)
 
 Adafruit_MPU6050 mpu;
 Preferences prefs;
-Config config = {50, 50, 237, 400, 0};
+Config config = {50, 50, 237, 400, 0, 0};
 float rollOffset = 0, pitchOffset = 0;  // degrees
 bool mpuOk = false;
 uint32_t pin = 0;                  // 6-digit pairing PIN, unique per device
 uint32_t unbondAt = 0;             // when to drop bonds/clients after a PIN change (0 = never)
 NimBLEServer *server = nullptr;
+WebServer web(80);
+bool wifiOn = false;
+uint32_t wifiApplyAt = 0;          // when loop() should start/stop Wi-Fi to match config.ios
+bool haveAngles = false;
+int16_t lastAngles[2] = {0, 0};    // latest corrected roll, pitch in centidegrees
 
 NimBLECharacteristic *anglesChar, *configChar;
 
@@ -125,26 +144,53 @@ void saveOffsets() {
   prefs.putFloat("pitchOff", pitchOffset);
 }
 
+// Validates and stores a new config, from Bluetooth or the web page. Returns false (and keeps
+// the old one) if any value is out of range.
+bool applyConfig(const Config &n) {
+  // Sanity limits: zones up to 10 deg, lengths up to 20 m.
+  if (n.rollZone > 1000 || n.pitchZone > 1000 || n.wheelbase > 2000 || n.drawbar > 2000 || n.mount > 2 ||
+      n.ios > 1) {
+    configChar->setValue((uint8_t *)&config, sizeof(config));  // revert to stored value
+    return false;
+  }
+  const bool mountChanged = n.mount != config.mount;
+  if (n.ios != config.ios) wifiApplyAt = millis() + 500;  // let the reply go out first
+  config = n;
+  saveConfig();
+  configChar->setValue((uint8_t *)&config, sizeof(config));
+  if (mountChanged) {  // old zero offsets no longer mean anything
+    rollOffset = pitchOffset = 0;
+    saveOffsets();
+  }
+  return true;
+}
+
 class ConfigCallbacks : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic *c, NimBLEConnInfo &) override {
     NimBLEAttValue v = c->getValue();
-    if (v.size() != sizeof(Config) && v.size() != CONFIG_V1_SIZE) return;  // ignore malformed writes
-    Config n = config;  // an 8-byte write keeps the stored mount
-    memcpy(&n, v.data(), v.size());
-    // Sanity limits: zones up to 10 deg, lengths up to 20 m.
-    if (n.rollZone > 1000 || n.pitchZone > 1000 || n.wheelbase > 2000 || n.drawbar > 2000 || n.mount > 2) {
-      c->setValue((uint8_t *)&config, sizeof(config));  // revert to stored value
+    if (v.size() != sizeof(Config) && v.size() != CONFIG_V2_SIZE && v.size() != CONFIG_V1_SIZE) {
+      c->setValue((uint8_t *)&config, sizeof(config));  // ignore malformed writes
       return;
     }
-    const bool mountChanged = n.mount != config.mount;
-    config = n;
-    saveConfig();
-    if (mountChanged) {  // old zero offsets no longer mean anything
-      rollOffset = pitchOffset = 0;
-      saveOffsets();
-    }
+    Config n = config;  // a shorter write from an older app keeps the stored mount / iOS mode
+    memcpy(&n, v.data(), v.size());
+    applyConfig(n);
   }
 };
+
+void zeroNow() {
+  float r, p;
+  if (readRaw(r, p)) {
+    rollOffset = r;
+    pitchOffset = p;
+    saveOffsets();
+  }
+}
+
+void clearZero() {
+  rollOffset = pitchOffset = 0;
+  saveOffsets();
+}
 
 // Write-only: a new 6-digit PIN (uint32, little-endian). Bonds are dropped shortly afterwards,
 // from loop(), so the write is acknowledged first and every phone has to pair again.
@@ -167,19 +213,9 @@ class CommandCallbacks : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic *c, NimBLEConnInfo &) override {
     NimBLEAttValue v = c->getValue();
     if (v.size() != 1) return;
-    float r, p;
     switch (v.data()[0]) {
-      case CMD_ZERO_NOW:
-        if (readRaw(r, p)) {
-          rollOffset = r;
-          pitchOffset = p;
-          saveOffsets();
-        }
-        break;
-      case CMD_CLEAR_ZERO:
-        rollOffset = pitchOffset = 0;
-        saveOffsets();
-        break;
+      case CMD_ZERO_NOW: zeroNow(); break;
+      case CMD_CLEAR_ZERO: clearZero(); break;
     }
   }
 };
@@ -203,6 +239,125 @@ class ServerCallbacks : public NimBLEServerCallbacks {
     NimBLEDevice::startAdvertising();  // allow reconnect
   }
 };
+
+// ---- iOS mode: Wi-Fi hotspot and web page ----
+
+// Hotspot name ends with the last bytes of the MAC, so two vans side by side differ.
+String hotspotName() {
+  uint8_t mac[6];
+  esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
+  char ssid[20];
+  snprintf(ssid, sizeof(ssid), "LevelGuage-%02X%02X", mac[4], mac[5]);
+  return ssid;
+}
+
+// The Wi-Fi password is the pairing PIN typed twice (WPA2 needs at least 8 characters).
+String hotspotPassword() {
+  char pass[13];
+  snprintf(pass, sizeof(pass), "%06u%06u", (unsigned)pin, (unsigned)pin);
+  return pass;
+}
+
+void sendState() {
+  char json[160];
+  snprintf(json, sizeof(json),
+           "{\"ok\":%s,\"r\":%d,\"p\":%d,\"rz\":%u,\"pz\":%u,\"wb\":%u,\"db\":%u,\"m\":%u,\"ios\":%u}",
+           haveAngles ? "true" : "false", lastAngles[0], lastAngles[1], config.rollZone, config.pitchZone,
+           config.wheelbase, config.drawbar, config.mount, config.ios);
+  web.sendHeader("Cache-Control", "no-store");
+  web.send(200, "application/json", json);
+}
+
+void sendImage(const uint8_t *data, size_t len) {
+  web.sendHeader("Cache-Control", "max-age=86400");
+  web.send_P(200, "image/png", (const char *)data, len);
+}
+
+// /api/config?rz=50&pz=50&wb=237&db=400&m=0 (zones in centidegrees, lengths in cm)
+void handleConfig() {
+  // Missing values keep the stored ones; anything out of range is refused by applyConfig().
+  auto arg = [](const char *name, long current) {
+    return web.hasArg(name) ? constrain(web.arg(name).toInt(), 0L, 65535L) : current;
+  };
+  Config n = config;
+  n.rollZone = arg("rz", config.rollZone);
+  n.pitchZone = arg("pz", config.pitchZone);
+  n.wheelbase = arg("wb", config.wheelbase);
+  n.drawbar = arg("db", config.drawbar);
+  n.mount = arg("m", config.mount) > 255 ? 255 : arg("m", config.mount);
+  if (applyConfig(n)) web.send(200, "text/plain", "ok");
+  else web.send(400, "text/plain", "value out of range");
+}
+
+void setupWeb() {
+  web.on("/", HTTP_GET, [] { web.send_P(200, "text/html", INDEX_HTML); });
+  web.on("/van_back.png", HTTP_GET, [] { sendImage(van_back_png, sizeof(van_back_png)); });
+  web.on("/van_side.png", HTTP_GET, [] { sendImage(van_side_png, sizeof(van_side_png)); });
+  web.on("/api/state", HTTP_GET, sendState);
+  web.on("/api/config", HTTP_POST, handleConfig);
+  web.on("/api/zero", HTTP_POST, [] { zeroNow(); web.send(200, "text/plain", "ok"); });
+  web.on("/api/clear", HTTP_POST, [] { clearZero(); web.send(200, "text/plain", "ok"); });
+  web.on("/api/ios", HTTP_POST, [] {
+    Config n = config;
+    n.ios = web.arg("on") == "1";
+    applyConfig(n);
+    web.send(200, "text/plain", "ok");
+  });
+  web.onNotFound([] { web.send(404, "text/plain", "not found"); });
+}
+
+void startWifi() {
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP(hotspotName().c_str(), hotspotPassword().c_str());
+  MDNS.begin(MDNS_NAME);
+  MDNS.addService("http", "tcp", 80);
+  web.begin();
+  wifiOn = true;
+  Serial.printf("iOS mode on: Wi-Fi \"%s\", http://%s.local or http://%s\n", hotspotName().c_str(), MDNS_NAME,
+                WiFi.softAPIP().toString().c_str());
+}
+
+void stopWifi() {
+  web.stop();
+  MDNS.end();
+  WiFi.softAPdisconnect(true);
+  WiFi.mode(WIFI_OFF);
+  wifiOn = false;
+  Serial.println("iOS mode off");
+}
+
+void toggleIosMode() {
+  Config n = config;
+  n.ios = !config.ios;
+  applyConfig(n);
+}
+
+// BOOT button: double-tap toggles iOS mode, a 10 s hold is a factory reset.
+void checkButton() {
+  static bool down = false;
+  static uint32_t changedAt = 0, downAt = 0, tapAt = 0;
+  static int taps = 0;
+  const uint32_t now = millis();
+  const bool pressed = digitalRead(RESET_BTN_PIN) == LOW;
+  if (pressed != down && now - changedAt >= DEBOUNCE_MS) {
+    down = pressed;
+    changedAt = now;
+    if (down) {
+      downAt = now;
+    } else if (now - downAt < TAP_MAX_MS) {  // released: a short press is a tap
+      if (taps == 1 && now - tapAt < DOUBLE_TAP_GAP_MS) {
+        taps = 0;
+        toggleIosMode();
+      } else {
+        taps = 1;
+        tapAt = now;
+      }
+    } else {
+      taps = 0;
+    }
+  }
+  if (down && now - downAt >= RESET_HOLD_MS) factoryReset();
+}
 
 void setup() {
   Serial.begin(115200);
@@ -258,17 +413,22 @@ void setup() {
   adv->setName("LevelGuage");
   adv->start();
   Serial.printf("Advertising as LevelGuage, %d bond(s) stored\n", NimBLEDevice::getNumBonds());
+
+  setupWeb();
+  Serial.printf("iOS mode hotspot: \"%s\", password = PIN twice\n", hotspotName().c_str());
+  if (config.ios) startWifi();
 }
 
 void loop() {
-  // BOOT button held for 10 s: factory reset.
-  static uint32_t pressedAt = 0;
-  if (digitalRead(RESET_BTN_PIN) == LOW) {
-    if (pressedAt == 0) pressedAt = millis();
-    if (millis() - pressedAt >= RESET_HOLD_MS) factoryReset();
-  } else {
-    pressedAt = 0;
+  checkButton();
+
+  // iOS mode switched (app, web page or BOOT double-tap): start or stop the hotspot.
+  if (wifiApplyAt != 0 && (int32_t)(millis() - wifiApplyAt) >= 0) {
+    wifiApplyAt = 0;
+    if (config.ios && !wifiOn) startWifi();
+    else if (!config.ios && wifiOn) stopWifi();
   }
+  if (wifiOn) web.handleClient();
 
   // After a PIN change: forget every bond and restart, so every phone must pair again with the
   // new PIN. (Pairing after ble_store_clear() fails its DHKey check until the stack restarts.)
@@ -288,6 +448,8 @@ void loop() {
   if (readRaw(r, p)) {
     int16_t out[2] = {(int16_t)lroundf((r - rollOffset) * 100.0f),
                       (int16_t)lroundf((p - pitchOffset) * 100.0f)};
+    memcpy(lastAngles, out, sizeof(out));
+    haveAngles = true;
     anglesChar->setValue((uint8_t *)out, sizeof(out));
     anglesChar->notify();  // no-op when nobody is subscribed
   }

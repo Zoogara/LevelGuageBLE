@@ -313,6 +313,8 @@ fun SetupScreen(client: GaugeClient, settings: Settings) {
     val style by settings.style.collectAsStateWithLifecycle()
     val cfg = state.config
     var confirmZero by remember { mutableStateOf(false) }
+    // iOS mode can also be switched with the BOOT button, so fetch the current value.
+    LaunchedEffect(Unit) { client.refreshConfig() }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -349,6 +351,13 @@ fun SetupScreen(client: GaugeClient, settings: Settings) {
             Text("Connect to the gauge to edit calibration.")
         } else {
             ConfigForm(cfg) { client.writeConfig(it) }
+            SwitchRow("iOS mode (Wi-Fi hotspot and web page for iPhones)", cfg.iosMode) {
+                client.writeConfig(cfg.copy(iosMode = it))
+            }
+            Text(
+                "iOS mode uses much more battery. Double-tapping the BOOT button also turns it on or off.",
+                style = MaterialTheme.typography.bodySmall,
+            )
             PinSection(client, state.pinSupported)
             OutlinedButton(onClick = { confirmZero = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("Zero angles now")
@@ -444,7 +453,7 @@ private fun ConfigForm(cfg: GaugeConfig, onSave: (GaugeConfig) -> Unit) {
         val db = drawbar.toIntOrNull()
         if (rz != null && pz != null && wb != null && db != null &&
             rz in 0..1000 && pz in 0..1000 && wb in 0..2000 && db in 0..2000
-        ) GaugeConfig(rz, pz, wb, db, mount) else null
+        ) GaugeConfig(rz, pz, wb, db, mount, cfg.iosMode) else null
     }
 
     val decimal = KeyboardOptions(keyboardType = KeyboardType.Decimal)

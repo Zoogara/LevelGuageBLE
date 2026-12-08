@@ -4,8 +4,13 @@ A different take on the level gauge: instead of the ESP32 serving a Wi-Fi access
 it sends the MPU6050 angles over Bluetooth LE to an Android app. The app does all the maths and
 display and holds the calibration screens. Phone only: this version has no Android Auto support.
 
+iPhones cannot install the app (no sideloading in Australia yet), so the device also has an **iOS mode**: it
+runs its own Wi-Fi hotspot with a web page, while Bluetooth keeps working for Android phones. See
+[iOS mode](#ios-mode-iphones).
+
 ```
 MPU6050 --I2C--> ESP32 (BLE peripheral) --BLE--> Android app
+                       \--Wi-Fi hotspot (iOS mode)--> Safari web page
 ```
 
 | Folder | What |
@@ -54,6 +59,30 @@ The board advertises as `LevelGuage`. Serial output (115200 baud) prints `Advert
 Calibration (level zones, wheelbase, drawbar) and the zero offsets are stored on the ESP32, so any phone sees the
 same values.
 
+The firmware uses the `huge_app` partition table (3 MB app, no over-the-air updates): Bluetooth, Wi-Fi and the
+web page together do not fit the default 1.25 MB app partition. Settings, pairings and the factory PIN survive
+the change.
+
+## iOS mode (iPhones)
+**Turning it on or off:** double-tap the BOOT button, or use the *iOS mode* switch in the Android app's Setup,
+or (to turn it off) the button at the bottom of the web page's Setup. The setting is stored, so it survives a
+power cycle. A factory reset turns it off.
+
+**Battery:** iOS mode keeps the Wi-Fi radio on all the time, which uses several times more power than
+Bluetooth alone. It does not turn itself off, so switch it off when no iPhone needs it.
+
+**Connecting an iPhone:**
+1. Join the Wi-Fi network `LevelGuage-XXXX` (the last four characters differ per device, and are printed on the
+   serial console at start). The password is the pairing PIN typed twice: PIN `123456` gives `123456123456`.
+   If the PIN is changed, the password changes with it.
+2. Open Safari at **http://level.local** (or http://192.168.4.1) and bookmark it, or use *Add to Home Screen*.
+   iOS may say the network has no internet; that is expected, and the phone uses mobile data for everything else.
+
+The web page matches the app's card gauge: live roll and pitch, advice, the curved ±5° scales, and a Setup tab
+with the reverse switches, damping and picture tilt (kept in the browser), the calibration and mounting
+(stored on the device), *Zero angles now* and *Clear zero offsets*. The PIN can only be changed from the Android
+app. Anyone who has the Wi-Fi password can change the calibration, just as anyone with the PIN can over Bluetooth.
+
 ## Android app
 **Prebuilt APK.** [`releases/`](releases) holds a zipped debug build (the file name ends with the commit it was built from). Unzip it, copy the `.apk` to the phone and open it, allowing installs from that source. It is debug-signed with the author's debug key, so a build made on another machine cannot install over it without uninstalling first. Not for Google Play.
 
@@ -93,6 +122,7 @@ even when green, so you can see the remaining difference.
 - *Calibration*: level zones, wheelbase / track width and drawbar length, saved to the device.
 - *Mounting* (stored on the device): *Flat* is the default, case lying flat with the FRONT arrow forward. *Upright* mounts the case on its edge with the FRONT arrow pointing up, with the lid facing the front or rear of the van, or a side. Changing it clears the zero offsets, so level the van and use *Zero angles now* afterwards. Needs the firmware from this version.
 - *Zero angles now*: makes the current attitude read 0. Do this with the unit mounted on a known level surface.
+- *iOS mode* (stored on the device): turns the Wi-Fi hotspot and web page for iPhones on or off. See [iOS mode](#ios-mode-iphones).
 
 ## Images
 `van_back.png` and `van_side.png` (in `android/app/src/main/res/drawable-nodpi`) are the line drawings from the earlier Wi-Fi version. They come from the web page of the earlier Wi-Fi version, and their original source and licence are not recorded.
@@ -109,7 +139,10 @@ Without `keystore.properties` the release build is simply unsigned.
 ## Status and limits
 - Verified: firmware builds, flashes and runs; the app pairs, connects, shows live angles,
   rotates without dropping the link; PIN change and factory reset re-pair the phone.
-- **Not verified:** the Play Store route, and the mounting sign conventions on an actual van.
+- **Not verified:** the Play Store route, the mounting sign conventions on an actual van, and iOS mode on a real
+  iPhone (the web page was only checked in desktop Chrome against a mock).
+- iOS mode: the hotspot shares the ESP32's single radio with Bluetooth, so Android updates may be slightly less
+  smooth while it is on.
 - **Security is a shared PIN**, not a per-pairing one. Reads and writes need a bonded,
   encrypted link, which stops casual access (notification privacy has not been tested), but anyone who learns the PIN can pair. Anyone with physical access can factory reset the board with the BOOT button.
   Pairing, including "pairing lost", has only been exercised on one phone.
