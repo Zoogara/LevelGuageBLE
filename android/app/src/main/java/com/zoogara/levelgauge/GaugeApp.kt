@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** App-wide singletons, so the phone UI and (later) Android Auto share one connection. */
+/** App-wide singletons, so the UI shares one connection. */
 class GaugeApp : Application() {
     companion object {
         /** Owner name the phone UI uses with [GaugeClient.start]. */
@@ -44,7 +44,7 @@ class GaugeApp : Application() {
     }
 }
 
-/** How the phone app draws the gauge. Android Auto always uses its own tiles. */
+/** How the app draws the gauge. */
 enum class GaugeStyle(val label: String) { CARDS("Cards"), BUBBLE("Bubble level") }
 
 /**

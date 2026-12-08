@@ -2,7 +2,7 @@ package com.zoogara.levelgauge
 
 import com.zoogara.levelgauge.ble.Link
 
-/** One-line connection status shared by the phone UI and the car screen. */
+/** One-line connection status shown by the phone UI. */
 fun linkText(link: Link, message: String?): String = message ?: when (link) {
     Link.IDLE -> "Not connected"
     Link.SCANNING -> "Looking for LevelGuage…"

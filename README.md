@@ -2,16 +2,16 @@
 
 A different take on the level gauge: instead of the ESP32 serving a Wi-Fi access point and a web page,
 it sends the MPU6050 angles over Bluetooth LE to an Android app. The app does all the maths and
-display, holds the calibration screens, and also shows the gauge on Android Auto.
+display and holds the calibration screens. Phone only: this version has no Android Auto support.
 
 ```
-MPU6050 --I2C--> ESP32 (BLE peripheral) --BLE--> Android app --Android Auto--> car screen
+MPU6050 --I2C--> ESP32 (BLE peripheral) --BLE--> Android app
 ```
 
 | Folder | What |
 |---|---|
 | [`firmware/`](firmware) | PlatformIO project for the ESP32 (NimBLE, Adafruit MPU6050) |
-| [`android/`](android) | Android app (Kotlin, Jetpack Compose, Car App Library) |
+| [`android/`](android) | Android app (Kotlin, Jetpack Compose) |
 | [`PROTOCOL.md`](PROTOCOL.md) | The BLE service and characteristics both sides use |
 | [`case/`](case) | 3D-printable case (STL files and the parametric CadQuery model) for the board, sensor and battery |
 
@@ -70,8 +70,7 @@ If Gradle complains about the JDK, point `JAVA_HOME` at the one bundled with And
 On first run, allow the Bluetooth ("Nearby devices") permission. The app connects while it is in the foreground.
 
 **Pairing (first time only).** The status line shows "Pairing: enter the 6-digit passkey when Android asks".
-Android shows a pairing dialog: type the device's PIN (see above). The phone remembers it afterwards. Pair on
-the phone, not in the car: Android Auto cannot show the dialog. If you cancel or mistype, the app retries after
+Android shows a pairing dialog: type the device's PIN (see above). The phone remembers it afterwards. If you cancel or mistype, the app retries after
 about 15 seconds. Each additional phone pairs the same way with the same PIN.
 
 **Changing the PIN.** In Setup (while connected), type a new 6-digit PIN and press *Change PIN*. The gauge forgets
@@ -89,26 +88,11 @@ even when green, so you can see the remaining difference.
   after mounting it.
 - *Damping* (Off / Low / Medium / High): smooths the readings and ignores jitter smaller than a small threshold
   so the numbers do not flicker. A change of more than 3 degrees always shows straight away.
-- *Gauge style* (this phone only, Android Auto is unchanged): *Cards* (the default) or *Bubble level*, which draws a spirit level: a round bullseye vial for roll and pitch together, a vertical tube for pitch (nose up the screen) and a horizontal tube for roll. The bubble floats to the high side, as on a real level, and is coloured green, amber or red like the cards. Each vial runs to 5 degrees at its edge. The numbers and advice are shown underneath.
+- *Gauge style* (this phone only): *Cards* (the default) or *Bubble level*, which draws a spirit level: a round bullseye vial for roll and pitch together, a vertical tube for pitch (nose up the screen) and a horizontal tube for roll. The bubble floats to the high side, as on a real level, and is coloured green, amber or red like the cards. Each vial runs to 5 degrees at its edge. The numbers and advice are shown underneath.
 - *Picture tilt*: how much the gauge pictures exaggerate the real angle, 1x (true scale) to 5x in half steps. Default 1.5x. The numbers and advice are always the real values.
 - *Calibration*: level zones, wheelbase / track width and drawbar length, saved to the device.
 - *Mounting* (stored on the device): *Flat* is the default, case lying flat with the FRONT arrow forward. *Upright* mounts the case on its edge with the FRONT arrow pointing up, with the lid facing the front or rear of the van, or a side. Changing it clears the zero offsets, so level the van and use *Zero angles now* afterwards. Needs the firmware from this version.
 - *Zero angles now*: makes the current attitude read 0. Do this with the unit mounted on a known level surface.
-
-## Android Auto
-The app registers as an Android Auto app in the **IoT** category (Car App Library 1.8.0-rc01, the first release
-with that category) and shows roll and pitch as two large coloured tiles, each with a small van picture (rear view for roll, side view for pitch) above the angle, and the advice underneath. The pictures are static: Android Auto limits how often a screen may update. The car
-screen holds the Bluetooth connection, so the phone app does not need to be open.
-
-Testing with the Desktop Head Unit emulator (this is what has been tested):
-1. Use a development phone. In Android Auto settings tap *Version* ten times, then
-   *Developer settings > Start head unit server*.
-2. `adb forward tcp:5277 tcp:5277`
-3. Run the DHU (SDK Manager > *Android Auto Desktop Head Unit Emulator*), open **Level Gauge** in its launcher.
-
-In a real car: Google documents that Car App Library apps ignore the "unknown sources" developer setting, so a
-sideloaded APK will not show up. Distribute through Google Play, for personal use an internal test track in Play
-Console is enough.
 
 ## Images
 `van_back.png` and `van_side.png` (in `android/app/src/main/res/drawable-nodpi`) are the line drawings from the earlier Wi-Fi version. They come from the web page of the earlier Wi-Fi version, and their original source and licence are not recorded.
@@ -120,15 +104,12 @@ Play accepts only signed Android App Bundles. Signing uses an upload key that is
 2. Create `android/keystore.properties` (git-ignored) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
 3. `cd android && ./gradlew bundleRelease` gives `app/build/outputs/bundle/release/app-release.aab`. Raise `versionCode` in `app/build.gradle.kts` for every upload.
 
-Without `keystore.properties` the release build is simply unsigned. Release builds only accept Google's Android Auto and Automotive OS hosts (`GaugeCarAppService`); debug builds accept any host.
+Without `keystore.properties` the release build is simply unsigned.
 
 ## Status and limits
 - Verified: firmware builds, flashes and runs; the app pairs, connects, shows live angles,
-  rotates without dropping the link; the car screen works in the DHU, including with driving restrictions switched on, at 800x480 and 1280x720.
-- **Not verified:** a real car, a 1920x1080 head unit, the Play Store route, and the mounting sign conventions on
-  an actual van.
+  rotates without dropping the link; PIN change and factory reset re-pair the phone.
+- **Not verified:** the Play Store route, and the mounting sign conventions on an actual van.
 - **Security is a shared PIN**, not a per-pairing one. Reads and writes need a bonded,
   encrypted link, which stops casual access (notification privacy has not been tested), but anyone who learns the PIN can pair. Anyone with physical access can factory reset the board with the BOOT button.
   Pairing, including "pairing lost", has only been exercised on one phone.
-- The car screen centres its two tiles with an invisible spacer. That is exact on a four-tile-wide grid and only
-  approximate on other screen widths.

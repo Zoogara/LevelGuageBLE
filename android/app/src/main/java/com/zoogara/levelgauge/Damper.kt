@@ -66,7 +66,7 @@ class AngleDamper {
 
 /**
  * The gauge state as the screens should show it: same as the client's, but with damped
- * angles. Phone UI and Android Auto both read this so they agree.
+ * angles. The UI reads this.
  */
 class DampedGauge(
     state: StateFlow<GaugeState>,

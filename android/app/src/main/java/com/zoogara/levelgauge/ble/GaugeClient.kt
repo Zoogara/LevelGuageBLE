@@ -127,8 +127,7 @@ class GaugeClient(context: Context) {
     }
 
     /**
-     * Ask for the connection on behalf of [owner] (e.g. "app" for the phone UI, "car" for
-     * Android Auto). The link stays up while at least one owner wants it.
+     * Ask for the connection on behalf of [owner] (e.g. "app" for the phone UI). The link stays up while at least one owner wants it.
      */
     fun start(owner: String) {
         handler.post {

@@ -330,7 +330,7 @@ fun SetupScreen(client: GaugeClient, settings: Settings) {
             }
         }
 
-        Text("Gauge style (this phone, not Android Auto)")
+        Text("Gauge style (this phone)")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GaugeStyle.entries.forEach { g ->
                 FilterChip(selected = style == g, onClick = { settings.setStyle(g) }, label = { Text(g.label) })
