@@ -7,10 +7,11 @@ Printed in PETG (ASA is safer if it sits in direct sun). Stick it down with doub
 |---|---|
 | `case_base.stl` | Base: board clips, battery cradle, MPU6050 pins, USB opening, switch cutout |
 | `case_lid.stl` | Lid, with an engraved FRONT arrow |
-| `case.py` | The parametric model ([CadQuery](https://github.com/CadQuery/cadquery)). Edit the sizes at the top and rebuild |
-| `preview_top.png`, `preview_iso.png` | Base with stand-in blocks for the parts (red board, black battery holder, blue MPU6050, white switch) |
+| `mount_plate.stl`, `mount_bar.stl` | Van mount: a plate (114 x 91.6 x 35.8 mm) and a bar (10 x 80 x 4.5 mm) |
+| `case.py` | The parametric model ([CadQuery](https://github.com/CadQuery/cadquery)) of the **earlier** design. The current `case_base.stl` and `case_lid.stl` were revised by hand and are not rebuilt by it |
+| `preview_top.png`, `preview_iso.png` | The earlier design's base with stand-in blocks for the parts (red board, black battery holder, blue MPU6050, white switch) |
 
-Outside size 96.8 x 59 x 26.4 mm with the lid on. Print both parts flat, base open side up, lid with its smooth face on the bed, no supports.
+Outside size 96.8 x 59 mm; the base is 24 mm tall and the lid 5.4 mm. Print both parts flat, base open side up, lid with its smooth face on the bed, no supports.
 
 ## Layout
 - **ESP32 Thing:** front row, USB socket at one end wall (12.5 x 7.5 mm opening). Held by a rigid hook on the front side and a flexible clip on the back side, each 7 mm wide at the middle. Slide the front edge under the hook, then press the back edge down until it clicks.
@@ -31,7 +32,7 @@ The side of the MPU6050 with the mounting holes is the **back** of the van, so t
 ## Not yet checked on a printer
 The fit of the switch cutout, the USB opening, the clips and the pins; the MPU6050 hole edge distance (2.3 mm) and the USB socket width (7.7 mm) are estimates. Print the base first.
 
-## Rebuilding the STLs
+## Rebuilding the earlier STLs
 ```
 python3 -m venv .venv && .venv/bin/pip install cadquery
 .venv/bin/python case.py .
