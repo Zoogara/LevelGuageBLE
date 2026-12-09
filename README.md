@@ -5,7 +5,7 @@ it sends the MPU6050 angles over Bluetooth LE to an Android app. The app does al
 display and holds the calibration screens. Phone only: this version has no Android Auto support.
 
 iPhones cannot install the app (no sideloading in Australia yet), so the device also has an **iOS mode**: it
-runs its own Wi-Fi hotspot with a web page, while Bluetooth keeps working for Android phones. See
+runs its own Wi-Fi hotspot with a web page, similar to the original LevelGuage, while Bluetooth keeps working for Android phones. See
 [iOS mode](#ios-mode-iphones).
 
 ```
