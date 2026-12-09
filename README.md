@@ -20,7 +20,7 @@ MPU6050 --I2C--> ESP32 (BLE peripheral) --BLE--> Android app
 | [`PROTOCOL.md`](PROTOCOL.md) | The BLE service and characteristics both sides use |
 | [`case/`](case) | 3D-printable case (STL files and the parametric CadQuery model) for the board, sensor and battery |
 
-This is the Bluetooth version. The earlier Wi-Fi access point and web page version is in the [LevelGuage](https://github.com/Zoogara/LevelGuage) repository.
+This is the version that includes Bluetooth support via an Android app. The earlier Wi-Fi access point and web page version is in the [LevelGuage](https://github.com/Zoogara/LevelGuage) repository, however this version also provides that functionality for IOS support.
 
 ## Hardware
 Tested with a SparkFun ESP32 Thing (classic ESP32, 4 MB flash) and an MPU6050 breakout.
@@ -47,7 +47,7 @@ pio run -t upload        # add --upload-port /dev/cu.usbserial-XXXX if there are
 
 **Pairing PIN.** Each device picks its own random 6-digit **factory PIN** the very first time it starts and
 keeps it for good. It is printed on the serial console (115200 baud) at every start: `Pairing PIN: 123456`
-(the PIN in use) and `Factory PIN: 123456`. Write the factory PIN on the case. You can change the PIN from the
+(the PIN in use) and `Factory PIN: 123456`. Write the factory PIN down and store it in the case or in a safe spot. You can change the PIN from the
 app (Setup, *Pairing PIN*). Holding the **BOOT** button (GPIO0, marked `0` on the SparkFun ESP32 Thing) for
 10 seconds is a **factory reset**: the LED flickers, then the board erases the settings and pairings, puts the
 PIN back to the factory PIN and restarts.
