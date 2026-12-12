@@ -41,6 +41,9 @@ Tested with a SparkFun ESP32 Thing (classic ESP32, 4 MB flash) and an MPU6050 br
 | 3V3 | VCC | |
 | GND | GND | |
 
+The full wiring (battery holder, switch, charge + protection board, battery voltage divider on D1 / GPIO3, MPU6050) is in
+[`hardware/xiao-c3-schematic.svg`](hardware/xiao-c3-schematic.svg).
+
 On the XIAO the BOOT button is GPIO9 (the double-tap and 10-second hold work the same) and there is no user LED, so
 the factory reset has no blink. Serial output comes over the board's own USB port. Battery voltage monitoring is not
 in the firmware yet.
