@@ -32,6 +32,19 @@ Tested with a SparkFun ESP32 Thing (classic ESP32, 4 MB flash) and an MPU6050 br
 | 3V3 | VCC | |
 | GND | GND | |
 
+**Seeed Studio XIAO ESP32-C3** (second supported board, built with `pio run -e xiao_c3`; the Thing is the default environment):
+
+| XIAO ESP32-C3 | MPU6050 | |
+|---|---|---|
+| D4 (GPIO6) | SDA | I2C data |
+| D5 (GPIO7) | SCL | I2C clock |
+| 3V3 | VCC | |
+| GND | GND | |
+
+On the XIAO the BOOT button is GPIO9 (the double-tap and 10-second hold work the same) and there is no user LED, so
+the factory reset has no blink. Serial output comes over the board's own USB port. Battery voltage monitoring is not
+in the firmware yet.
+
 - Leave AD0 unconnected or tied to GND (I2C address 0x68). Tied high it moves to 0x69 and the firmware will not find it.
 - INT is not used.
 - If your breakout has no I2C pull-ups, add 4.7 kΩ from SDA and SCL to 3V3.
@@ -42,8 +55,10 @@ Needs [PlatformIO](https://platformio.org/).
 
 ```
 cd firmware
-pio run -t upload        # add --upload-port /dev/cu.usbserial-XXXX if there are several
+pio run -t upload        # ESP32 Thing; add --upload-port /dev/cu.usbserial-XXXX if there are several
+pio run -e xiao_c3 -t upload   # XIAO ESP32-C3
 ```
+Board-specific pins live in `firmware/src/board.h`; each board has its own PlatformIO environment.
 
 **Pairing PIN.** Each device picks its own random 6-digit **factory PIN** the very first time it starts and
 keeps it for good. It is printed on the serial console (115200 baud) at every start: `Pairing PIN: 123456`

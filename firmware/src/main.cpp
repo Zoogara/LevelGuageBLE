@@ -11,6 +11,7 @@
 #include <Wire.h>
 #include <esp_mac.h>
 
+#include "board.h"
 #include "van_images.h"
 #include "web_page.h"
 
@@ -25,8 +26,6 @@ extern "C" int ble_store_clear(void);  // NimBLE: erase every stored bond
 constexpr uint32_t SAMPLE_INTERVAL_MS = 200;  // 5 Hz
 constexpr uint8_t CMD_ZERO_NOW = 0x01;
 constexpr uint8_t CMD_CLEAR_ZERO = 0x02;
-constexpr uint8_t RESET_BTN_PIN = 0;               // the board's BOOT / "0" button (GPIO0, active low)
-constexpr uint8_t LED_PIN = 5;                // blue LED on the SparkFun ESP32 Thing
 constexpr uint32_t RESET_HOLD_MS = 10000;     // hold BOOT this long for a factory reset
 constexpr uint32_t TAP_MAX_MS = 500;          // a press shorter than this is a tap
 constexpr uint32_t DOUBLE_TAP_GAP_MS = 700;   // two taps this close together toggle iOS mode
@@ -129,7 +128,9 @@ bool clearBonds() {
 void factoryReset() {
   Serial.println("Factory reset: erasing settings and bonds, PIN back to the factory PIN");
   for (int i = 0; i < 20; i++) {  // fast LED blink as feedback
+#if LED_PIN >= 0
     digitalWrite(LED_PIN, i % 2);
+#endif
     delay(60);
   }
   prefs.clear();
@@ -361,15 +362,22 @@ void checkButton() {
 
 void setup() {
   Serial.begin(115200);
+  Serial.printf("LevelGuage firmware for the %s\n", BOARD_NAME);
 
   pinMode(RESET_BTN_PIN, INPUT_PULLUP);
+#if LED_PIN >= 0
   pinMode(LED_PIN, OUTPUT);
+#endif
   prefs.begin("levelguage", false);
   prefs.getBytes("config", &config, sizeof(config));  // keeps defaults if absent
   rollOffset = prefs.getFloat("rollOff", 0);
   pitchOffset = prefs.getFloat("pitchOff", 0);
 
+#ifdef I2C_SDA
+  Wire.begin(I2C_SDA, I2C_SCL);
+#else
   Wire.begin();
+#endif
   if (mpu.begin()) {
     mpuOk = true;
     mpu.setAccelerometerRange(MPU6050_RANGE_16_G);
