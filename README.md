@@ -46,7 +46,7 @@ The full wiring (battery holder, switch, charge + protection board, battery volt
 
 On the XIAO the BOOT button is GPIO9 (the double-tap and 10-second hold work the same) and there is no user LED, so
 the factory reset has no blink. Serial output comes over the board's own USB port. Battery voltage monitoring is not
-in the firmware yet.
+in the firmware yet. The C3 build also supports [firmware updates over Wi-Fi](#updating-the-firmware-over-wi-fi-xiao-esp32-c3-only).
 
 - Leave AD0 unconnected or tied to GND (I2C address 0x68). Tied high it moves to 0x69 and the firmware will not find it.
 - INT is not used.
@@ -100,6 +100,30 @@ The web page matches the app's card gauge: live roll and pitch, advice, the curv
 with the reverse switches, damping and picture tilt (kept in the browser), the calibration and mounting
 (stored on the device), *Zero angles now* and *Clear zero offsets*. The PIN can only be changed from the Android
 app. Anyone who has the Wi-Fi password can change the calibration, just as anyone with the PIN can over Bluetooth.
+
+## Updating the firmware over Wi-Fi (XIAO ESP32-C3 only)
+The C3 build can replace its own firmware, so the USB port can stay sealed in the case. It works only while
+**iOS mode** is on, because that is when the web page runs:
+
+1. Get `firmware.bin` for the C3 (build it with `pio run -e xiao_c3`; it is `firmware/.pio/build/xiao_c3/firmware.bin`).
+   Put it on the phone or laptop.
+2. Turn iOS mode on (BOOT double-tap or the app's Setup switch), join the `LevelGuage-XXXX` Wi-Fi and open
+   `http://level.local`.
+3. Setup tab, *Firmware*: choose the file and *Install firmware*. Takes under 10 seconds; the gauge restarts.
+   (From a laptop: `curl -F "firmware=@firmware.bin" http://192.168.4.1/api/ota`.)
+4. Switch iOS mode off again to save the battery.
+
+Safety: the flash has two app slots, and an upload goes into the idle one, so a failed or interrupted upload
+changes nothing. A firmware for another chip, or a file that is not a firmware, is refused. A new firmware only
+becomes permanent after it has run **30 seconds** with Bluetooth up (and the hotspot, if iOS mode is on); if it
+crashes or resets before that, the bootloader goes back to the previous one. This does not catch firmware that
+runs but misbehaves, and it cannot update the bootloader or partition table, which need USB. Anyone with the
+hotspot password (the PIN twice) can install firmware. The page shows the installed version (the git commit; a
+`-dirty` suffix means the build had uncommitted changes).
+
+The ESP32 Thing build has no OTA: it uses one 3 MB app slot. Building with `-DOTA_TEST_CRASH` makes a firmware
+that aborts 10 s after start, used to test the rollback. `FIRMWARE_VERSION_OVERRIDE=name pio run -e xiao_c3`
+labels a test build.
 
 ## Android app
 **Prebuilt APK.** [`releases/`](releases) holds a zipped debug build (the file name ends with the commit it was built from). Unzip it, copy the `.apk` to the phone and open it, allowing installs from that source. It is debug-signed with the author's debug key, so a build made on another machine cannot install over it without uninstalling first. Not for Google Play.

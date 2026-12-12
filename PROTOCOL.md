@@ -44,6 +44,7 @@ running. HTTP on port 80:
 | `POST /api/config?rz=&pz=&wb=&db=&m=` | same values and limits as the Config record; missing ones keep the stored value; 400 if out of range |
 | `POST /api/zero`, `POST /api/clear` | same as command opcodes 0x01 and 0x02 |
 | `POST /api/ios?on=0` | turns iOS mode off (the hotspot stops about 0.5 s later) |
+| `POST /api/ota` | C3 build only: multipart upload of an app image (`firmware.bin`, field `firmware`). 200 `ok` then a restart about 1 s later, or 400 with the reason (not a firmware image, wrong chip, rejected). `/api/state` also carries `"ota":true,"v":"<commit>"` on builds that support it |
 
 Double-tapping the BOOT button toggles iOS mode.
 

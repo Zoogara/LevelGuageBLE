@@ -10,6 +10,11 @@
 #include <WiFi.h>
 #include <Wire.h>
 #include <esp_mac.h>
+#ifdef OTA_ENABLED
+#include <Update.h>
+#include <esp_ota_ops.h>
+#include <sdkconfig.h>
+#endif
 
 #include "board.h"
 #include "van_images.h"
@@ -259,12 +264,83 @@ String hotspotPassword() {
   return pass;
 }
 
+#ifdef OTA_ENABLED
+// ---- Over-the-air firmware update, through the iOS-mode web page ----
+// The flash holds two app slots. An upload goes into the idle one and only becomes the boot
+// slot once the whole image has been checked. The bootloader's rollback is on: a new firmware
+// starts "pending", and unless it has run OTA_HEALTH_MS without a reset (see loop()) the
+// bootloader goes back to the previous one.
+constexpr uint32_t OTA_HEALTH_MS = 30000;
+String otaError;           // set when the current upload failed
+uint32_t otaRestartAt = 0;  // restart after a successful install (0 = no)
+
+// Called by the Arduino core at start-up: true means "do not mark this firmware good yet".
+extern "C" bool verifyRollbackLater() { return true; }
+
+void otaUpload() {
+  HTTPUpload &up = web.upload();
+  if (up.status == UPLOAD_FILE_START) {
+    otaError = "";
+    Serial.printf("OTA: receiving %s\n", up.filename.c_str());
+  } else if (up.status == UPLOAD_FILE_WRITE) {
+    if (!otaError.isEmpty()) return;
+    if (up.totalSize == 0) {  // first chunk: the image header says which chip it is for
+      if (up.currentSize < 16 || up.buf[0] != 0xE9) {
+        otaError = "That is not a firmware image (use firmware.bin).";
+      } else if ((up.buf[12] | (up.buf[13] << 8)) != CONFIG_IDF_FIRMWARE_CHIP_ID) {
+        otaError = "That firmware is for a different chip.";
+      } else if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) {
+        otaError = String("Cannot start the update: ") + Update.errorString();
+      }
+    }
+    if (otaError.isEmpty() && Update.write(up.buf, up.currentSize) != up.currentSize) {
+      otaError = String("Write failed: ") + Update.errorString();
+    }
+  } else if (up.status == UPLOAD_FILE_END) {
+    if (otaError.isEmpty() && !Update.end(true)) otaError = String("Image rejected: ") + Update.errorString();
+  } else if (up.status == UPLOAD_FILE_ABORTED) {
+    Update.abort();
+    otaError = "Upload interrupted.";
+  }
+}
+
+void otaDone() {
+  if (otaError.isEmpty()) {
+    Serial.println("OTA: installed, restarting");
+    web.send(200, "text/plain", "ok");
+    otaRestartAt = millis() + 1000;
+    if (otaRestartAt == 0) otaRestartAt = 1;
+  } else {
+    Serial.printf("OTA failed: %s\n", otaError.c_str());
+    if (Update.isRunning()) Update.abort();
+    web.send(400, "text/plain", otaError);
+  }
+}
+
+// Marks the running firmware good once it has run long enough with everything up.
+void otaHealthCheck() {
+  static bool done = false;
+  if (done || millis() < OTA_HEALTH_MS || (config.ios && !wifiOn)) return;
+  done = true;
+  esp_ota_img_states_t state;
+  if (esp_ota_get_state_partition(esp_ota_get_running_partition(), &state) == ESP_OK &&
+      state == ESP_OTA_IMG_PENDING_VERIFY) {
+    esp_ota_mark_app_valid_cancel_rollback();
+    Serial.println("OTA: new firmware ran 30 s, kept");
+  }
+}
+#endif
+
 void sendState() {
-  char json[160];
-  snprintf(json, sizeof(json),
-           "{\"ok\":%s,\"r\":%d,\"p\":%d,\"rz\":%u,\"pz\":%u,\"wb\":%u,\"db\":%u,\"m\":%u,\"ios\":%u}",
+  char json[220];
+  int n = snprintf(json, sizeof(json),
+           "{\"ok\":%s,\"r\":%d,\"p\":%d,\"rz\":%u,\"pz\":%u,\"wb\":%u,\"db\":%u,\"m\":%u,\"ios\":%u",
            haveAngles ? "true" : "false", lastAngles[0], lastAngles[1], config.rollZone, config.pitchZone,
            config.wheelbase, config.drawbar, config.mount, config.ios);
+#ifdef OTA_ENABLED
+  n += snprintf(json + n, sizeof(json) - n, ",\"ota\":true,\"v\":\"%s\"", FIRMWARE_VERSION);
+#endif
+  snprintf(json + n, sizeof(json) - n, "}");
   web.sendHeader("Cache-Control", "no-store");
   web.send(200, "application/json", json);
 }
@@ -295,6 +371,9 @@ void setupWeb() {
   web.on("/van_back.png", HTTP_GET, [] { sendImage(van_back_png, sizeof(van_back_png)); });
   web.on("/van_side.png", HTTP_GET, [] { sendImage(van_side_png, sizeof(van_side_png)); });
   web.on("/api/state", HTTP_GET, sendState);
+#ifdef OTA_ENABLED
+  web.on("/api/ota", HTTP_POST, otaDone, otaUpload);
+#endif
   web.on("/api/config", HTTP_POST, handleConfig);
   web.on("/api/zero", HTTP_POST, [] { zeroNow(); web.send(200, "text/plain", "ok"); });
   web.on("/api/clear", HTTP_POST, [] { clearZero(); web.send(200, "text/plain", "ok"); });
@@ -363,6 +442,9 @@ void checkButton() {
 void setup() {
   Serial.begin(115200);
   Serial.printf("LevelGuage firmware for the %s\n", BOARD_NAME);
+#ifdef OTA_ENABLED
+  Serial.printf("Firmware version %s (updates over Wi-Fi in iOS mode)\n", FIRMWARE_VERSION);
+#endif
 
   pinMode(RESET_BTN_PIN, INPUT_PULLUP);
 #if LED_PIN >= 0
@@ -437,6 +519,16 @@ void loop() {
     else if (!config.ios && wifiOn) stopWifi();
   }
   if (wifiOn) web.handleClient();
+#ifdef OTA_ENABLED
+  otaHealthCheck();
+#ifdef OTA_TEST_CRASH
+  if (millis() > 10000) abort();  // test build only: proves a bad update rolls back
+#endif
+  if (otaRestartAt != 0 && (int32_t)(millis() - otaRestartAt) >= 0) {
+    Serial.flush();
+    ESP.restart();
+  }
+#endif
 
   // After a PIN change: forget every bond and restart, so every phone must pair again with the
   // new PIN. (Pairing after ble_store_clear() fails its DHKey check until the stack restarts.)

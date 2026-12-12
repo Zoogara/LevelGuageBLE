@@ -55,6 +55,7 @@ nav { display:flex; border-top:1px solid var(--line); padding-bottom:env(safe-ar
 nav button { flex:1; padding:14px; font-size:16px; background:none; border:none; color:var(--muted); }
 nav button.on { color:var(--accent); font-weight:bold; }
 input[type=range] { width:100%; }
+input[type=file] { width:100%; margin:6px 0; font-size:15px; }
 </style>
 </head>
 <body>
@@ -90,6 +91,15 @@ input[type=range] { width:100%; }
     <button class="main" id="save">Save to device</button>
     <button class="alt" id="zero">Zero angles now</button>
     <button class="alt" id="clear">Clear zero offsets</button>
+
+    <div id="ota" hidden>
+      <h3>Firmware</h3>
+      <p class="note" id="fwVer"></p>
+      <input type="file" id="fwFile" accept=".bin">
+      <button class="alt" id="fwGo" disabled>Install firmware</button>
+      <progress id="fwBar" value="0" max="100" hidden style="width:100%"></progress>
+      <p class="note" id="fwMsg"></p>
+    </div>
 
     <h3>iOS mode</h3>
     <p class="note">This page works while iOS mode is on. Turning it off stops the Wi-Fi hotspot (saving battery);
@@ -271,6 +281,33 @@ $("flipRoll").onchange = e => { opt.flipRoll = e.target.checked; saveOpt(); };
 $("flipPitch").onchange = e => { opt.flipPitch = e.target.checked; saveOpt(); };
 $("tilt").oninput = e => { opt.tilt = parseFloat(e.target.value); saveOpt(); drawChips(); };
 
+// ---- Firmware update (only when the gauge reports it supports it) ----
+let fwBusy = false, fwWas = null;
+$("fwFile").onchange = () => { $("fwGo").disabled = fwBusy || !$("fwFile").files.length; };
+$("fwGo").onclick = () => {
+  const f = $("fwFile").files[0]; if (!f) return;
+  if (!confirm("Install " + f.name + " (" + Math.round(f.size / 1024) + " kB)?\n\nThe gauge restarts when it is done. Keep it powered and stay on this Wi-Fi.")) return;
+  const fd = new FormData(); fd.append("firmware", f, f.name);
+  const x = new XMLHttpRequest();
+  fwBusy = true; fwWas = last && last.v; $("fwGo").disabled = true; $("fwBar").hidden = false; $("fwBar").value = 0;
+  $("fwMsg").textContent = "Uploading…";
+  x.upload.onprogress = e => { if (e.lengthComputable) $("fwBar").value = e.loaded / e.total * 100; };
+  x.onload = () => {
+    if (x.status === 200) { $("fwMsg").textContent = "Installed. The gauge is restarting; this page reconnects by itself. The new firmware is kept once it has run for 30 seconds."; }
+    else { fwBusy = false; $("fwBar").hidden = true; $("fwMsg").textContent = "Not installed: " + x.responseText; $("fwGo").disabled = false; }
+  };
+  x.onerror = () => { fwBusy = false; $("fwBar").hidden = true; $("fwMsg").textContent = "The upload was interrupted. The old firmware is still in place."; $("fwGo").disabled = false; };
+  x.open("POST", "/api/ota"); x.send(fd);
+};
+function showFirmware() {
+  const ok = last && last.ota; $("ota").hidden = !ok; if (!ok) return;
+  $("fwVer").textContent = "Installed firmware: " + last.v;
+  if (fwBusy && fwWas !== null && last.v !== fwWas) {  // restarted into the new one
+    fwBusy = false; fwWas = null; $("fwBar").hidden = true; $("fwFile").value = ""; $("fwGo").disabled = true;
+    $("fwMsg").textContent = "Now running " + last.v + ". It is kept once it has run for 30 seconds.";
+  }
+}
+
 function tab(setup) {
   $("gauge").hidden = setup; $("setup").hidden = !setup;
   $("tabGauge").className = setup ? "" : "on"; $("tabSetup").className = setup ? "on" : "";
@@ -291,6 +328,7 @@ async function poll() {
     failures = 0;
     $("status").textContent = last.ok ? "Connected" : "Connected, but the gauge cannot read its sensor";
     fillForm();
+    showFirmware();
   } catch (e) {
     if (++failures >= 3) {
       last = null;
