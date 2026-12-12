@@ -15,7 +15,7 @@
 <text x="400" y="282" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">Charge + protection</text>
 <text x="400" y="301" font-size="15" text-anchor="middle" font-weight="bold" fill="#111">board</text>
 <text x="400" y="324" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">1S Li-ion, TP4056 +</text>
-<text x="400" y="340" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">DW01 type, USB-C</text>
+<text x="400" y="340" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">DW01 type, micro-USB</text>
 <circle cx="300" cy="370" r="4.5" fill="#c62828"/>
 <text x="310" y="375" font-size="13" text-anchor="start" font-weight="normal" fill="#111">B+</text>
 <circle cx="300" cy="460" r="4.5" fill="#222"/>
@@ -28,8 +28,8 @@
 <polyline points="180,430 240,430 240,460 300,460" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
 <polyline points="400,190 400,250" fill="none" stroke="#c62828" stroke-width="2.5" stroke-linejoin="round"/>
 <polygon points="394,236 406,236 400,250" fill="#c62828"/>
-<rect x="340" y="150" width="120" height="40" rx="8" fill="#fff" stroke="#333" stroke-width="2"/>
-<text x="400" y="175" font-size="13" text-anchor="middle" font-weight="bold" fill="#111">USB-C 5 V in</text>
+<rect x="330" y="150" width="140" height="40" rx="8" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="400" y="175" font-size="13" text-anchor="middle" font-weight="bold" fill="#111">micro-USB 5 V in</text>
 <text x="400" y="140" font-size="12" text-anchor="middle" font-weight="normal" fill="#555">(charging only)</text>
 <polyline points="500,370 560,370" fill="none" stroke="#c62828" stroke-width="2.5" stroke-linejoin="round"/>
 <circle cx="560" cy="370" r="4.5" fill="#c62828"/>
