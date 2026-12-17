@@ -45,8 +45,9 @@ The full wiring (battery holder, switch, charge + protection board, battery volt
 [`hardware/xiao-c3-schematic.svg`](hardware/xiao-c3-schematic.svg).
 
 On the XIAO the BOOT button is GPIO9 (the double-tap and 10-second hold work the same) and there is no user LED, so
-the factory reset has no blink. Serial output comes over the board's own USB port. Battery voltage monitoring is not
-in the firmware yet. The C3 build also supports [firmware updates over Wi-Fi](#updating-the-firmware-over-wi-fi-xiao-esp32-c3-only).
+the factory reset has no blink. Serial output comes over the board's own USB port. The C3 build reads the battery voltage (shown in
+the app's and web page's status line as volts and a rough percent, with a low-battery warning at 15%; the percent
+is a guide only). The C3 build also supports [firmware updates over Wi-Fi](#updating-the-firmware-over-wi-fi-xiao-esp32-c3-only).
 
 - Leave AD0 unconnected or tied to GND (I2C address 0x68). Tied high it moves to 0x69 and the firmware will not find it.
 - INT is not used.

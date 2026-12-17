@@ -7,7 +7,7 @@ multi-byte values are **little-endian**. Angles are in **centidegrees**
 | Item | UUID | Properties | Payload |
 |---|---|---|---|
 | Service | `8049a5e9-c276-46f4-aa35-135125375f5f` | | |
-| Angles | `4fd818f1-7bc1-48b6-8ed8-e88b4ec88467` | read, notify | `int16 roll, int16 pitch` (4 bytes) |
+| Angles | `4fd818f1-7bc1-48b6-8ed8-e88b4ec88467` | read, notify | `int16 roll, int16 pitch` (4 bytes); XIAO C3 builds add `uint16 batteryMv, uint8 batteryPercent` (7 bytes) |
 | Config | `ddd32991-d620-4b2a-a727-7bacbb48c976` | read, write | `uint16 rollZone, uint16 pitchZone, uint16 wheelbase, uint16 drawbar, uint8 mount, uint8 ios` (10 bytes) |
 | Command | `8b135ebc-3fb6-4319-9765-e1f87c5be80a` | write | `uint8 opcode` (1 byte) |
 | PIN | `88c63ed6-c8bc-4b63-97f6-0d7e5197cc1c` | write only | `uint32` new 6-digit PIN, 100000-999999 (4 bytes) |
@@ -18,6 +18,10 @@ subscribed. The signs are whatever the MPU6050 axes give when mounted (same
 maths as the old web firmware). Which direction means "raise left" depends on
 how the board is mounted, so the app should have a sign flip setting, to be
 confirmed on the van.
+
+Battery (C3 builds only): millivolts at the cell, smoothed, and a rough percent from a Li-ion
+voltage table. `batteryMv` 0 means no reading. Readers must accept 4 or more bytes. The percent is
+only a guide: it is read under load and shifts when the charger is connected.
 
 ## Config
 Stored in the ESP32's flash. Units: zones in centidegrees (50 = ±0.50°),
@@ -40,7 +44,7 @@ running. HTTP on port 80:
 | Request | Does |
 |---|---|
 | `GET /` | the web page (also `/van_back.png`, `/van_side.png`) |
-| `GET /api/state` | `{"ok":true,"r":-123,"p":45,"rz":50,"pz":50,"wb":237,"db":400,"m":0,"ios":1}` (angles in centidegrees, corrected; `ok` false until the sensor has been read) |
+| `GET /api/state` | `{"ok":true,"r":-123,"p":45,"rz":50,"pz":50,"wb":237,"db":400,"m":0,"ios":1}` (C3 builds add `"b":3920,"bp":61`, battery millivolts and percent) (angles in centidegrees, corrected; `ok` false until the sensor has been read) |
 | `POST /api/config?rz=&pz=&wb=&db=&m=` | same values and limits as the Config record; missing ones keep the stored value; 400 if out of range |
 | `POST /api/zero`, `POST /api/clear` | same as command opcodes 0x01 and 0x02 |
 | `POST /api/ios?on=0` | turns iOS mode off (the hotspot stops about 0.5 s later) |

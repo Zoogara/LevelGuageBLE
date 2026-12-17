@@ -326,7 +326,9 @@ async function poll() {
     last = await r.json();
     cfg = { rz: last.rz, pz: last.pz, wb: last.wb, db: last.db, m: last.m };
     failures = 0;
-    $("status").textContent = last.ok ? "Connected" : "Connected, but the gauge cannot read its sensor";
+    let st = last.ok ? "Connected" : "Connected, but the gauge cannot read its sensor";
+    if (last.b) st += " · Battery " + (last.b / 1000).toFixed(2) + " V (" + last.bp + "%)" + (last.bp <= 15 ? ", low: charge soon" : "");
+    $("status").textContent = st;
     fillForm();
     showFirmware();
   } catch (e) {

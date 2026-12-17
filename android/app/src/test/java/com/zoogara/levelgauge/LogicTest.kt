@@ -15,6 +15,21 @@ class LogicTest {
         assertEquals(-1.23, a.rollDeg, 1e-9)
     }
 
+    @Test fun anglesWithBatteryDecode() {
+        // 3920 mV (0x0F50), 61 %
+        val a = Protocol.parseAngles(byteArrayOf(0x85.toByte(), 0xFF.toByte(), 0xFA.toByte(), 0x00, 0x50, 0x0F, 61))!!
+        assertEquals(250, a.pitchCdeg)
+        assertEquals(3920, a.batteryMv)
+        assertEquals(61, a.batteryPercent)
+        assertEquals(0, Protocol.parseAngles(byteArrayOf(0, 0, 0, 0, 0, 0, 0))!!.batteryMv)
+    }
+
+    @Test fun batteryTextFormats() {
+        assertEquals("", batteryText(0, 0))
+        assertEquals(" · Battery 3.92 V (61%)", batteryText(3920, 61))
+        assertEquals(" · Battery 3.50 V (5%), low: charge soon", batteryText(3500, 5))
+    }
+
     @Test fun wrongLengthIsRejected() {
         assertNull(Protocol.parseAngles(ByteArray(3)))
         assertNull(Protocol.parseConfig(ByteArray(7)))

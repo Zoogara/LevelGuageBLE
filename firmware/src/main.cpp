@@ -331,6 +331,33 @@ void otaHealthCheck() {
 }
 #endif
 
+#ifdef BATT_ADC_PIN
+// Battery voltage through the 2:1 divider, smoothed (slow low-pass) so the reading does not jump.
+// batteryMv() is 0 until the first reading.
+uint16_t batteryMv() {
+  static float mv = 0;
+  static uint32_t lastRead = 0;
+  if (mv == 0 || millis() - lastRead >= 1000) {
+    lastRead = millis();
+    uint32_t sum = 0;
+    for (int i = 0; i < 16; i++) sum += analogReadMilliVolts(BATT_ADC_PIN);
+    float now = sum / 16.0f * BATT_DIVIDER;
+    mv = (mv == 0) ? now : mv + (now - mv) * 0.2f;
+  }
+  return (uint16_t)lroundf(mv);
+}
+
+// Rough charge level of a Li-ion cell at rest: voltage to percent by straight lines between points.
+uint8_t batteryPercent(uint16_t mv) {
+  static const uint16_t v[] = {3300, 3500, 3600, 3700, 3800, 3900, 4000, 4100, 4200};
+  static const uint8_t pc[] = {0, 5, 15, 30, 45, 60, 75, 90, 100};
+  if (mv <= v[0]) return 0;
+  for (int i = 1; i < 9; i++)
+    if (mv <= v[i]) return pc[i - 1] + (pc[i] - pc[i - 1]) * (mv - v[i - 1]) / (v[i] - v[i - 1]);
+  return 100;
+}
+#endif
+
 void sendState() {
   char json[220];
   int n = snprintf(json, sizeof(json),
@@ -339,6 +366,10 @@ void sendState() {
            config.wheelbase, config.drawbar, config.mount, config.ios);
 #ifdef OTA_ENABLED
   n += snprintf(json + n, sizeof(json) - n, ",\"ota\":true,\"v\":\"%s\"", FIRMWARE_VERSION);
+#endif
+#ifdef BATT_ADC_PIN
+  uint16_t bmv = batteryMv();
+  n += snprintf(json + n, sizeof(json) - n, ",\"b\":%u,\"bp\":%u", bmv, batteryPercent(bmv));
 #endif
   snprintf(json + n, sizeof(json) - n, "}");
   web.sendHeader("Cache-Control", "no-store");
@@ -550,7 +581,17 @@ void loop() {
                       (int16_t)lroundf((p - pitchOffset) * 100.0f)};
     memcpy(lastAngles, out, sizeof(out));
     haveAngles = true;
+#ifdef BATT_ADC_PIN
+    // 7 bytes: roll, pitch, battery millivolts (uint16), battery percent (uint8)
+    uint8_t rec[7];
+    memcpy(rec, out, sizeof(out));
+    uint16_t bmv = batteryMv();
+    memcpy(rec + 4, &bmv, 2);
+    rec[6] = batteryPercent(bmv);
+    anglesChar->setValue(rec, sizeof(rec));
+#else
     anglesChar->setValue((uint8_t *)out, sizeof(out));
+#endif
     anglesChar->notify();  // no-op when nobody is subscribed
   }
 }

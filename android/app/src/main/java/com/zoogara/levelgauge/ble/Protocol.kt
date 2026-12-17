@@ -16,14 +16,20 @@ object Protocol {
     const val CMD_ZERO_NOW: Byte = 0x01
     const val CMD_CLEAR_ZERO: Byte = 0x02
 
-    private const val ANGLES_SIZE = 4
+    private const val ANGLES_SIZE = 4  // roll, pitch; C3 firmware adds battery mV (uint16) and percent (uint8)
     private const val CONFIG_SIZE = 10
     private const val CONFIG_V1_SIZE = 8  // firmware without the mount byte
 
     fun parseAngles(bytes: ByteArray): Angles? {
-        if (bytes.size != ANGLES_SIZE) return null
+        if (bytes.size < ANGLES_SIZE) return null
         val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        return Angles(rollCdeg = b.short.toInt(), pitchCdeg = b.short.toInt())
+        val roll = b.short.toInt()
+        val pitch = b.short.toInt()
+        if (bytes.size < ANGLES_SIZE + 3) return Angles(roll, pitch)
+        val mv = b.short.toInt() and 0xFFFF
+        val pct = b.get().toInt() and 0xFF
+        // 0 mV means no battery reading yet (or this board has no battery sensing)
+        return if (mv == 0) Angles(roll, pitch) else Angles(roll, pitch, mv, pct.coerceAtMost(100))
     }
 
     fun parseConfig(bytes: ByteArray): GaugeConfig? {
@@ -62,7 +68,13 @@ object Protocol {
 }
 
 /** Angles as reported by the device, in centidegrees (0.01 degrees). */
-data class Angles(val rollCdeg: Int, val pitchCdeg: Int) {
+data class Angles(
+    val rollCdeg: Int,
+    val pitchCdeg: Int,
+    /** Battery millivolts, or 0 when the device has no battery sensing. */
+    val batteryMv: Int = 0,
+    val batteryPercent: Int = 0,
+) {
     val rollDeg: Double get() = rollCdeg / 100.0
     val pitchDeg: Double get() = pitchCdeg / 100.0
 }

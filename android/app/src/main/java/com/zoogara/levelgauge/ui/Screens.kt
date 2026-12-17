@@ -71,10 +71,12 @@ import com.zoogara.levelgauge.Settings
 import com.zoogara.levelgauge.ble.GaugeClient
 import com.zoogara.levelgauge.ble.GaugeConfig
 import com.zoogara.levelgauge.ble.GaugeState
+import com.zoogara.levelgauge.ble.Link
 import com.zoogara.levelgauge.ble.Mount
 import com.zoogara.levelgauge.ble.Protocol
 import com.zoogara.levelgauge.formatAngle
 import com.zoogara.levelgauge.levelStatus
+import com.zoogara.levelgauge.batteryText
 import com.zoogara.levelgauge.linkText
 import com.zoogara.levelgauge.pitchAdvice
 import com.zoogara.levelgauge.rollAdvice
@@ -182,7 +184,8 @@ fun GaugeScreen(gauge: StateFlow<GaugeState>, settings: Settings) {
             verticalArrangement = Arrangement.spacedBy(if (landscape) 4.dp else 12.dp),
         ) {
             Text(
-                linkText(state.link, state.message),
+                linkText(state.link, state.message) +
+                    if (angles != null && state.link == Link.CONNECTED) batteryText(angles.batteryMv, angles.batteryPercent) else "",
                 style = if (landscape) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
             )
             if (angles == null || cfg == null) {

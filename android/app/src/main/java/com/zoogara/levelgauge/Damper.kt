@@ -87,7 +87,7 @@ class DampedGauge(
         } else {
             val now = clock()
             s.copy(
-                angles = Angles(
+                angles = a.copy(
                     rollCdeg = (roll.update(a.rollDeg, now, d) * 100).roundToInt(),
                     pitchCdeg = (pitch.update(a.pitchDeg, now, d) * 100).roundToInt(),
                 ),
