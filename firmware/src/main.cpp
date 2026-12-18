@@ -543,6 +543,16 @@ void setup() {
 void loop() {
   checkButton();
 
+#ifdef LED_HEARTBEAT
+  // Power LED: a 40 ms flash every 5 s (about 4 mA x 0.8% = 30 uA average).
+  {
+    static uint32_t ledAt = 0;
+    uint32_t t = millis() % 5000;
+    if (t < 40 && !ledAt) { digitalWrite(LED_PIN, HIGH); ledAt = 1; }
+    else if (t >= 40 && ledAt) { digitalWrite(LED_PIN, LOW); ledAt = 0; }
+  }
+#endif
+
   // iOS mode switched (app, web page or BOOT double-tap): start or stop the hotspot.
   if (wifiApplyAt != 0 && (int32_t)(millis() - wifiApplyAt) >= 0) {
     wifiApplyAt = 0;
