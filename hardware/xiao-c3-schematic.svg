@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="910" viewBox="0 0 1240 910" font-family="Helvetica,Arial,sans-serif"><rect width="1240" height="910" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="930" viewBox="0 0 1240 930" font-family="Helvetica,Arial,sans-serif"><rect width="1240" height="930" fill="white"/>
 <text x="30" y="40" font-size="24" text-anchor="start" font-weight="bold" fill="#111">LevelGuage: XIAO ESP32-C3 wiring</text>
 <text x="30" y="64" font-size="13" text-anchor="start" font-weight="normal" fill="#555">Red = battery / power   Black = ground   Blue = SDA   Green = SCL   Orange = battery sense (ADC)   Purple = power LED</text>
 <polyline points="180,700 1170,700" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
@@ -107,19 +107,20 @@
 <text x="860" y="588" font-size="13" text-anchor="middle" font-weight="normal" fill="#111">D2 / GPIO4</text>
 <polyline points="860,600 860,640 880,640" fill="none" stroke="#6a1b9a" stroke-width="2.5" stroke-linejoin="round"/>
 <rect x="880" y="628" width="56" height="24" rx="8" fill="#fff" stroke="#333" stroke-width="2"/>
-<text x="908" y="620" font-size="12" text-anchor="middle" font-weight="normal" fill="#111"><tspan font-weight="bold" font-size="13">R3</tspan> 330 ohm</text>
+<text x="908" y="620" font-size="12" text-anchor="middle" font-weight="normal" fill="#111"><tspan font-weight="bold" font-size="13">R3</tspan> 680 ohm</text>
 <polyline points="936,640 962,640" fill="none" stroke="#6a1b9a" stroke-width="2.5" stroke-linejoin="round"/>
 <polygon points="962,626 962,654 990,640" fill="#fff" stroke="#333" stroke-width="2" stroke-linejoin="round"/>
 <line x1="990" y1="626" x2="990" y2="654" stroke="#333" stroke-width="3"/>
 <polyline points="990,640 1030,640" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
 <circle cx="1030" cy="640" r="4.5" fill="#222"/>
-<text x="976" y="672" font-size="12" text-anchor="middle" font-weight="normal" fill="#111"><tspan font-weight="bold" font-size="13">LED1</tspan> 270 mcd</text>
+<text x="976" y="672" font-size="12" text-anchor="middle" font-weight="normal" fill="#111"><tspan font-weight="bold" font-size="13">LED1</tspan> 600 mcd</text>
 <text x="30" y="742" font-size="15" text-anchor="start" font-weight="bold" fill="#222">Notes</text>
 <text x="30" y="762" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- Divider and capacitor sit on the switched supply, so they draw nothing (about 21 uA when on) while SW1 is off.</text>
 <text x="30" y="782" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- Battery voltage = 2 x the voltage at D1 (orange). Read it with analogReadMilliVolts() on GPIO3; 4.2 V full gives about 2.1 V at the pin.</text>
 <text x="30" y="802" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- OUT+ follows the battery voltage (the 5 V USB input never reaches it), so the reading also shows the cell while it charges.</text>
 <text x="30" y="822" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- D1/GPIO3 is on ADC1 and is not a strapping pin. Avoid GPIO2/8/9 (strapping) and GPIO5 (ADC2: unreliable with Wi-Fi).</text>
 <text x="30" y="842" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- Switch SW1 off before plugging the XIAO into a computer, so the cell and USB never feed the 5V pin together.</text>
-<text x="30" y="882" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- Power LED: D2/GPIO4 (not a strapping pin) through R3 to the LED anode, cathode to GND. About 4 mA when lit; the firmware flashes it 40 ms every 5 s (about 30 uA average). Anode is the longer lead.</text>
+<text x="30" y="882" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- Power LED: D2/GPIO4 (not a strapping pin) through R3 to the LED anode, cathode to GND. 2 mm red, Vf about 2.0 V: about 1.9 mA when lit.</text>
+<text x="30" y="902" font-size="13" text-anchor="start" font-weight="normal" fill="#333">  The firmware flashes it 40 ms every 5 s (about 15 uA average). Anode is the longer lead.</text>
 <text x="30" y="862" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- Below about 3.5 V the XIAO regulator drops out and the board resets: the protection cut-off (about 2.4 V) is never reached in use.</text>
 </svg>

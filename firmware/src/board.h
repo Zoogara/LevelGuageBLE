@@ -6,7 +6,7 @@
 // Seeed Studio XIAO ESP32-C3
 #define BOARD_NAME "XIAO ESP32-C3"
 #define RESET_BTN_PIN 9   // BOOT button (GPIO9, active low)
-#define LED_PIN 4         // D2 / GPIO4: external power LED, 330 ohm to the LED anode, cathode to GND
+#define LED_PIN 4         // D2 / GPIO4: external power LED, 680 ohm to the LED anode, cathode to GND
 #define LED_HEARTBEAT 1  // short blink every 5 s so it costs almost no battery
 #define I2C_SDA 6         // D4
 #define I2C_SCL 7         // D5

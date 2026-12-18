@@ -44,8 +44,8 @@ Tested with a SparkFun ESP32 Thing (classic ESP32, 4 MB flash) and an MPU6050 br
 The full wiring (battery holder, switch, charge + protection board, battery voltage divider on D1 / GPIO3, MPU6050) is in
 [`hardware/xiao-c3-schematic.svg`](hardware/xiao-c3-schematic.svg).
 
-On the XIAO the BOOT button is GPIO9 (the double-tap and 10-second hold work the same) and there is no on-board user LED. An external power LED on D2 / GPIO4 (270 mcd LED, 330 Ω to GND,
-about 4 mA) flashes for 40 ms every 5 seconds, which averages about 30 µA; the factory reset makes it flicker. Serial output comes over the board's own USB port. The C3 build reads the battery voltage (shown in
+On the XIAO the BOOT button is GPIO9 (the double-tap and 10-second hold work the same) and there is no on-board user LED. An external power LED on D2 / GPIO4 (2 mm red 600 mcd LED, 680 Ω to GND,
+about 1.9 mA) flashes for 40 ms every 5 seconds, which averages about 15 µA; the factory reset makes it flicker. Serial output comes over the board's own USB port. The C3 build reads the battery voltage (shown in
 the app's and web page's status line as volts and a rough percent, with a low-battery warning at 15%; the percent
 is a guide only). The C3 build also supports [firmware updates over Wi-Fi](#updating-the-firmware-over-wi-fi-xiao-esp32-c3-only).
 

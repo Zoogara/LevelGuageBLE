@@ -544,7 +544,7 @@ void loop() {
   checkButton();
 
 #ifdef LED_HEARTBEAT
-  // Power LED: a 40 ms flash every 5 s (about 4 mA x 0.8% = 30 uA average).
+  // Power LED: a 40 ms flash every 5 s (about 1.9 mA x 0.8% = 15 uA average).
   {
     static uint32_t ledAt = 0;
     uint32_t t = millis() % 5000;
