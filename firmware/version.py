@@ -15,3 +15,7 @@ except Exception:
 # FIRMWARE_VERSION_OVERRIDE=name pio run ... labels a test build.
 version = os.environ.get("FIRMWARE_VERSION_OVERRIDE", version)
 env.Append(CPPDEFINES=[("FIRMWARE_VERSION", env.StringifyMacro(version))])
+
+# Keep the builder's home folder out of the binary (__FILE__ strings from libraries), so a published
+# firmware.bin carries no user name.
+env.Append(CCFLAGS=["-ffile-prefix-map=%s=~" % os.path.expanduser("~")])
