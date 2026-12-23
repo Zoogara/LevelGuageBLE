@@ -11,7 +11,9 @@
 #define I2C_SDA 6         // D4
 #define I2C_SCL 7         // D5
 #define BATT_ADC_PIN 3   // D1 / GPIO3 (ADC1): battery sense, see hardware/xiao-c3-schematic.svg
+#ifndef BATT_DIVIDER  // the xiao_c3_v1 environment sets 2.0 for the first build
 #define BATT_DIVIDER 5.56f // 25 V sensor module, 820 k + 180 k: battery voltage = 5.56 x the pin voltage (calibrate)
+#endif
 #else
 // SparkFun ESP32 Thing
 #define BOARD_NAME "SparkFun ESP32 Thing"
