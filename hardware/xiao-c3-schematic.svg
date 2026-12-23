@@ -63,22 +63,21 @@
 <polyline points="700,370 780,370" fill="none" stroke="#c62828" stroke-width="2.5" stroke-linejoin="round"/>
 <circle cx="700" cy="370" r="4.5" fill="#c62828"/>
 <polyline points="700,370 700,400" fill="none" stroke="#c62828" stroke-width="2.5" stroke-linejoin="round"/>
-<rect x="688" y="400" width="24" height="56" rx="8" fill="#fff" stroke="#333" stroke-width="2"/>
-<text x="676" y="424" font-size="13" text-anchor="end" font-weight="bold" fill="#111">R1</text>
-<text x="676" y="441" font-size="12" text-anchor="end" font-weight="normal" fill="#111">100 k</text>
-<polyline points="700,456 700,500" fill="none" stroke="#ef6c00" stroke-width="2.5" stroke-linejoin="round"/>
-<circle cx="700" cy="500" r="4.5" fill="#ef6c00"/>
-<polyline points="700,500 740,500 740,440 780,440" fill="none" stroke="#ef6c00" stroke-width="2.5" stroke-linejoin="round"/>
-<polyline points="700,500 700,520" fill="none" stroke="#ef6c00" stroke-width="2.5" stroke-linejoin="round"/>
-<rect x="688" y="520" width="24" height="56" rx="8" fill="#fff" stroke="#333" stroke-width="2"/>
-<text x="676" y="544" font-size="13" text-anchor="end" font-weight="bold" fill="#111">R2</text>
-<text x="676" y="561" font-size="12" text-anchor="end" font-weight="normal" fill="#111">100 k</text>
-<polyline points="700,576 700,700" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
-<polyline points="700,500 600,500" fill="none" stroke="#ef6c00" stroke-width="2.5" stroke-linejoin="round"/>
-<polyline points="600,500 600,528" fill="none" stroke="#ef6c00" stroke-width="2.5" stroke-linejoin="round"/>
-<line x1="584" y1="528" x2="616" y2="528" stroke="#222" stroke-width="3"/><line x1="584" y1="540" x2="616" y2="540" stroke="#222" stroke-width="3"/>
-<polyline points="600,540 600,700" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
-<text x="600" y="488" font-size="13" text-anchor="middle" font-weight="bold" fill="#111">C1 100 nF</text>
+<rect x="640" y="400" width="90" height="170" rx="8" fill="#fffde7" stroke="#333" stroke-width="2"/>
+<text x="685" y="446" font-size="13" text-anchor="middle" font-weight="bold" fill="#111">Voltage</text>
+<text x="685" y="463" font-size="13" text-anchor="middle" font-weight="bold" fill="#111">sensor</text>
+<text x="685" y="480" font-size="13" text-anchor="middle" font-weight="bold" fill="#111">module</text>
+<text x="685" y="502" font-size="11" text-anchor="middle" font-weight="normal" fill="#444">820 k + 180 k</text>
+<text x="685" y="518" font-size="11" text-anchor="middle" font-weight="normal" fill="#444">ratio 5.56</text>
+<text x="685" y="534" font-size="11" text-anchor="middle" font-weight="normal" fill="#444">(VCC unused)</text>
+<circle cx="700" cy="400" r="4.5" fill="#c62828"/>
+<text x="690" y="418" font-size="12" text-anchor="end" font-weight="normal" fill="#111">J2 +</text>
+<circle cx="730" cy="440" r="4.5" fill="#ef6c00"/>
+<text x="722" y="432" font-size="12" text-anchor="end" font-weight="normal" fill="#111">SIG</text>
+<polyline points="730,440 780,440" fill="none" stroke="#ef6c00" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="700" cy="570" r="4.5" fill="#222"/>
+<text x="690" y="560" font-size="12" text-anchor="end" font-weight="normal" fill="#111">J2 -</text>
+<polyline points="700,570 700,700" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
 <polyline points="780,540 750,540 750,700" fill="none" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
 <circle cx="750" cy="700" r="4.5" fill="#222"/>
 <rect x="1060" y="250" width="150" height="330" rx="8" fill="#f3e5f5" stroke="#333" stroke-width="2"/>
@@ -115,8 +114,8 @@
 <circle cx="1030" cy="640" r="4.5" fill="#222"/>
 <text x="976" y="672" font-size="12" text-anchor="middle" font-weight="normal" fill="#111"><tspan font-weight="bold" font-size="13">LED1</tspan> 600 mcd</text>
 <text x="30" y="742" font-size="15" text-anchor="start" font-weight="bold" fill="#222">Notes</text>
-<text x="30" y="762" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- Divider and capacitor sit on the switched supply, so they draw nothing (about 21 uA when on) while SW1 is off.</text>
-<text x="30" y="782" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- Battery voltage = 2 x the voltage at D1 (orange). Read it with analogReadMilliVolts() on GPIO3; 4.2 V full gives about 2.1 V at the pin.</text>
+<text x="30" y="762" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- The voltage module sits on the switched supply, so it draws nothing while SW1 is off (about 4 uA when on). The module has a capacitor on SIG.</text>
+<text x="30" y="782" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- Battery voltage = 5.56 x the voltage at D1 (orange). Read it with analogReadMilliVolts() on GPIO3; 4.2 V full gives about 0.76 V at the pin. Calibrate against a multimeter.</text>
 <text x="30" y="802" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- OUT+ follows the battery voltage (the 5 V USB input never reaches it), so the reading also shows the cell while it charges.</text>
 <text x="30" y="822" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- D1/GPIO3 is on ADC1 and is not a strapping pin. Avoid GPIO2/8/9 (strapping) and GPIO5 (ADC2: unreliable with Wi-Fi).</text>
 <text x="30" y="842" font-size="13" text-anchor="start" font-weight="normal" fill="#333">- Switch SW1 off before plugging the XIAO into a computer, so the cell and USB never feed the 5V pin together.</text>

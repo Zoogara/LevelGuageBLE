@@ -332,7 +332,7 @@ void otaHealthCheck() {
 #endif
 
 #ifdef BATT_ADC_PIN
-// Battery voltage through the 2:1 divider, smoothed (slow low-pass) so the reading does not jump.
+// Battery voltage through the divider module (BATT_DIVIDER), smoothed (slow low-pass) so the reading does not jump.
 // batteryMv() is 0 until the first reading.
 uint16_t batteryMv() {
   static float mv = 0;
